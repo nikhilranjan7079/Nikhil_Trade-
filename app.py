@@ -193,7 +193,53 @@ with tab1:
         height=460,
         margin=dict(l=10, r=10, t=30, b=10),
     )
-    st.plotly_chart(fig)
+    chart_mode = st.radio(
+        "Chart Mode",
+        ["TradingView (Tools & Indicators)", "Basic Chart (S&R)"],
+        horizontal=True,
+    )
+    if chart_mode == "TradingView (Tools & Indicators)":
+        import streamlit.components.v1 as components
+        tv_map = {
+            "^NSEI": "BSE:SENSEX",
+            "^NSEBANK": "BSE:BANKEX",
+            "BTC-USD": "BINANCE:BTCUSDT",
+            "GC=F": "OANDA:XAUUSD",
+        }
+        if symbol in tv_map:
+            tv_sym = tv_map[symbol]
+        elif symbol.endswith(".NS"):
+            tv_sym = "BSE:" + symbol.replace(".NS", "")
+        else:
+            tv_sym = symbol
+        tf_map = {"5m": "5", "15m": "15", "30m": "30", "1h": "60", "1d": "D"}
+        tv_tf = tf_map.get(interval, "15")
+        tv_html = f"""
+        <div class="tradingview-widget-container" style="height:560px;width:100%;">
+          <div class="tradingview-widget-container__widget" style="height:560px;width:100%;"></div>
+          <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
+          {{
+            "autosize": true,
+            "symbol": "{tv_sym}",
+            "interval": "{tv_tf}",
+            "timezone": "Asia/Kolkata",
+            "theme": "dark",
+            "style": "1",
+            "locale": "en",
+            "allow_symbol_change": true,
+            "hide_side_toolbar": false,
+            "hide_top_toolbar": false,
+            "withdateranges": true,
+            "studies": ["STD;EMA", "STD;RSI"],
+            "support_host": "https://www.tradingview.com"
+          }}
+          </script>
+        </div>
+        """
+        components.html(tv_html, height=580)
+    else:
+        st.plotly_chart(fig)
+
 
     st.subheader("Trade Setup Summary")
     st.code(summary_text)
