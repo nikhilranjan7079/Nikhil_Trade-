@@ -10,30 +10,37 @@ st.set_page_config(page_title="Nikhil Scalp Pro", page_icon="⚡", layout="wide"
 IST = timezone(timedelta(hours=5, minutes=30))
 
 st.markdown("""<style>
-.block-container{padding:.5rem .7rem 1rem!important;max-width:1100px!important}
+.block-container{padding:.45rem .65rem 1rem!important;max-width:1100px!important}
 header[data-testid="stHeader"],footer{display:none!important}
-div[data-testid="stVerticalBlock"]{gap:.4rem!important}
+div[data-testid="stVerticalBlock"]{gap:.38rem!important}
 .stTabs [data-baseweb="tab-list"]{gap:4px!important;margin-bottom:2px!important}
 .stTabs [data-baseweb="tab"]{padding:4px 10px!important;font-size:12px!important}
-.bar{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#9aa4b2;background:#111827;border:1px solid #1f2937;border-radius:8px;padding:4px 8px}
+.bar{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#cbd5e1;background:#111827;border:1px solid #1f2937;border-radius:8px;padding:5px 9px}
 .bar a{color:#60a5fa;text-decoration:none;font-weight:600}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;margin-right:5px}
 .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px}
-.g7{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:4px}
-.g6{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:4px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:4px}
 .cd{background:#0f172a;border:1px solid #1e293b;border-radius:9px;padding:6px 8px}
-.lb{font-size:10px;color:#94a3b8;text-transform:uppercase;letter-spacing:.3px}
-.vl{font-size:15px;font-weight:700;color:#f8fafc;line-height:1.2}
-.sb{font-size:10px;color:#cbd5e1}
-.b-buy{color:#052e16;background:#22c55e;border-radius:5px;padding:1px 6px;font-size:11px;font-weight:800}
-.b-sell{color:#450a0a;background:#ef4444;border-radius:5px;padding:1px 6px;font-size:11px;font-weight:800}
-.b-wait{color:#422006;background:#facc15;border-radius:5px;padding:1px 6px;font-size:11px;font-weight:800}
-.pv{border-radius:6px;padding:4px 2px;text-align:center;font-size:10.5px;font-weight:700;line-height:1.25}
+.lb{font-size:10px;color:#94a3b8;font-weight:600;letter-spacing:.2px}
+.vl{font-size:15px;font-weight:700;color:#f8fafc;line-height:1.25}
+.sb{font-size:10px;color:#cbd5e1;line-height:1.25}
+.b-buy{color:#052e16;background:#22c55e;border-radius:5px;padding:1px 7px;font-size:11px;font-weight:800}
+.b-sell{color:#450a0a;background:#ef4444;border-radius:5px;padding:1px 7px;font-size:11px;font-weight:800}
+.b-wait{color:#422006;background:#facc15;border-radius:5px;padding:1px 7px;font-size:11px;font-weight:800}
+.pv{border-radius:6px;padding:5px 3px;text-align:center;font-size:11px;font-weight:700;line-height:1.25}
 .pr{background:#3b1116;color:#fca5a5;border:1px solid #7f1d1d}
-.pp{background:#332a0d;color:#fde047;border:1px solid #854d0e}
+.pp{background:#332a0d;color:#fde047;border:1px solid #854d0e;margin-top:4px}
 .ps{background:#0c2e1c;color:#86efac;border:1px solid #14532d}
 .pm{background:#111827;color:#e2e8f0;border:1px solid #1f2937}
-@media(max-width:720px){.g4{grid-template-columns:repeat(2,1fr)}.g7{grid-template-columns:repeat(4,1fr)}.g6{grid-template-columns:repeat(3,1fr)}.vl{font-size:14px}}
+.gl{background:#0b1220;border:1px solid #1e293b;border-radius:9px;padding:8px 10px;margin-top:6px;font-size:10.5px;color:#cbd5e1}
+.gl-t{font-size:11px;font-weight:700;color:#f8fafc;margin-bottom:5px}
+.gl-g{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;line-height:1.35}
+.gl-g b{color:#93c5fd}
+@media(max-width:720px){.g4{grid-template-columns:repeat(2,1fr)}.gl-g{grid-template-columns:repeat(2,1fr)}.vl{font-size:14px}}
 </style>""", unsafe_allow_html=True)
+
+for k, v in (("oi_cw", 0.0), ("oi_pw", 0.0), ("oi_pcr", 0.0), ("risk_rs", 1000)):
+    st.session_state.setdefault(k, v)
 
 def get_secret(k):
     try:
@@ -49,7 +56,7 @@ def send_tg(msg):
     if not TG_TOK or not TG_ID: return False, "Telegram Secrets missing."
     try:
         r = requests.post(f"https://api.telegram.org/bot{TG_TOK}/sendMessage", json={"chat_id": TG_ID, "text": msg}, timeout=12).json()
-        return (True, "Telegram sent!") if r.get("ok") else (False, r.get("description", "Error"))
+        return (True, "Telegram par bhej diya!") if r.get("ok") else (False, r.get("description", "Error"))
     except Exception as e: return False, str(e)
 
 def ask_ai(prompt):
@@ -83,7 +90,7 @@ def fp(v, sym):
     if sym in ("USDJPY=X","USDINR=X","GBPINR=X","EURINR=X"): return f"{v:.3f}"
     return f"{v:.2f}"
 
-@st.cache_data(ttl=15)
+@st.cache_data(ttl=10)
 def fetch(sym, per, itv):
     try:
         df = yf.download(sym, period=per, interval=itv, progress=False, auto_adjust=False)
@@ -121,36 +128,36 @@ def analyze(df, intra=True):
                 vwap = float((tp * tv_v).sum() / tv_v.sum())
     sc = (1 if e9 > e21 else -1) + (0 if vwap is None else (1 if p > vwap else -1)) + (1 if rsi >= 55 else (-1 if rsi <= 45 else 0))
     sig = "BUY" if sc >= 2 else ("SELL" if sc <= -2 else "WAIT")
-    w = min(25, len(df))
     td = df[df.index.date == df.index[-1].date()] if intra else df.tail(1)
-    return {"p": p, "chg": chg, "e9": e9, "e21": e21, "rsi": rsi, "atr": atr, "ap": (atr / p * 100) if p else 0, "vwap": vwap, "vr": vr, "sig": sig, "dh": float(td["High"].max()), "dl": float(td["Low"].min()), "sup": float(l.tail(w).min()), "res": float(h.tail(w).max()), "lt": df.index[-1].strftime("%d-%b %H:%M" if intra else "%d-%b")}
+    return {"p": p, "chg": chg, "e9": e9, "e21": e21, "rsi": rsi, "atr": atr, "ap": (atr / p * 100) if p else 0, "vwap": vwap, "vr": vr, "sig": sig, "dh": float(td["High"].max()), "dl": float(td["Low"].min()), "lt": df.index[-1].strftime("%d-%b %H:%M" if intra else "%d-%b")}
 
 r1c1, r1c2, r1c3, r1c4 = st.columns([1.2, 1.4, 0.9, 1.1])
-folder = r1c1.selectbox("Folder", list(FOLDERS.keys()), label_visibility="collapsed")
-pick = r1c2.selectbox("Asset", list(FOLDERS[folder].keys()), label_visibility="collapsed")
+folder = r1c1.selectbox("Market Folder", list(FOLDERS.keys()), label_visibility="collapsed")
+pick = r1c2.selectbox("Stock / Index", list(FOLDERS[folder].keys()), label_visibility="collapsed")
 symbol = FOLDERS[folder][pick]
 if not symbol:
     hint = "INFY.NS" if folder == "India" else ("NZDUSD=X" if folder == "Forex" else ("LINK-USD" if folder == "Crypto" else "HO=F"))
     symbol = st.text_input("Custom Ticker", value=hint, label_visibility="collapsed").strip().upper()
-exec_tf = r1c3.selectbox("TF", ["1m","2m","5m","15m","1h","1d"], index=2, label_visibility="collapsed")
-ref_opt = r1c4.selectbox("Live", ["Live 30s","Live 15s","Live 60s","Off"], label_visibility="collapsed")
+exec_tf = r1c3.selectbox("Timeframe", ["1m","2m","5m","15m","1h","1d"], index=2, label_visibility="collapsed")
+ref_opt = r1c4.selectbox("Auto Refresh", ["Live 15s","Live 30s","Live 60s","Off"], index=0, label_visibility="collapsed")
 ref_sec = {"Live 15s": "15s", "Live 30s": "30s", "Live 60s": "60s", "Off": None}[ref_opt]
 if not symbol: st.stop()
 
 def render_terminal():
-    tf_plan = [("1m","2d",True,"Scalp"),("2m","5d",True,"Micro"),("5m","5d",True,"Entry*"),("15m","1mo",True,"S/R*"),("1h","3mo",True,"Trend"),("1d","6mo",False,"Levels")]
+    tf_plan = [("1m","2d",True,"Quick Scalp"),("2m","5d",True,"Fast Move"),("5m","5d",True,"Best Entry*"),("15m","1mo",True,"Best S/R*"),("1h","3mo",True,"Main Trend"),("1d","6mo",False,"Major Levels")]
     dfs, infos, rows, bc, sc = {}, {}, [], 0, 0
     for tf, per, intra, bf in tf_plan:
         df = fetch(symbol, per, tf); dfs[tf] = df
         inf = analyze(df, intra); infos[tf] = inf
         if not inf: continue
         bc += inf["sig"] == "BUY"; sc += inf["sig"] == "SELL"
-        rows.append({"TF": tf, "Role": bf, "Sig": inf["sig"], "LTP": fp(inf["p"], symbol), "Chg%": f"{inf['chg']:+.2f}%", "Trd": "UP" if inf["e9"] > inf["e21"] else "DN", "RSI": round(inf["rsi"], 1), "VWAP": fp(inf["vwap"], symbol), "ATR": fp(inf["atr"], symbol), "Bar": inf["lt"]})
+        rows.append({"Timeframe": tf, "Best For": bf, "Signal": inf["sig"], "Price (LTP)": fp(inf["p"], symbol), "Change %": f"{inf['chg']:+.2f}%", "Trend": "UP ↑" if inf["e9"] > inf["e21"] else "DOWN ↓", "RSI (14)": round(inf["rsi"], 1), "VWAP": fp(inf["vwap"], symbol), "ATR": fp(inf["atr"], symbol), "Last Candle": inf["lt"]})
     cur = infos.get(exec_tf) or {}
-    now_s = datetime.now(IST).strftime("%H:%M:%S IST")
+    now_s = datetime.now(IST).strftime("%d-%b %H:%M:%S IST")
     tv_s = TV_MAP.get(symbol, ("NSE:" + symbol.replace(".NS","") if symbol.endswith(".NS") else ""))
-    tv_lnk = f'<a href="https://www.tradingview.com/chart/?symbol={tv_s}" target="_blank">Chart ↗</a>' if tv_s else '<a href="https://www.tradingview.com/chart/" target="_blank">TV ↗</a>'
-    st.markdown(f'<div class="bar"><span><b>⚡ {pick}</b> ({symbol}) · {exec_tf} · {now_s}</span>{tv_lnk}</div>', unsafe_allow_html=True)
+    tv_lnk = f'<a href="https://www.tradingview.com/chart/?symbol={tv_s}" target="_blank">Open Chart ↗</a>' if tv_s else '<a href="https://www.tradingview.com/chart/" target="_blank">TradingView ↗</a>'
+    live_dot = '<span class="dot"></span>' if ref_sec else ''
+    st.markdown(f'<div class="bar"><span>{live_dot}<b>{pick}</b> ({symbol}) · {exec_tf} · {now_s} ({ref_opt})</span>{tv_lnk}</div>', unsafe_allow_html=True)
     if not cur:
         st.error(f"{symbol} ({exec_tf}) ka data abhi unavailable hai — 15m ya 1d try karein."); return
 
@@ -173,80 +180,122 @@ def render_terminal():
     lo_t, hi_t = (0.05, 0.15) if folder == "Forex" else ((0.3, 0.9) if folder == "Crypto" else ((0.2, 0.55) if "Oil" in folder else (0.15, 0.45)))
     v_tag = "HIGH" if ((vix_val is not None and vix_val >= 18) or ap >= hi_t) else ("LOW" if ((vix_val is not None and vix_val <= 12 and ap < hi_t) or ap <= lo_t) else "NORMAL")
     bc_cls = "b-buy" if sig == "BUY" else ("b-sell" if sig == "SELL" else "b-wait")
-
     anc = cur["vwap"] if cur["vwap"] is not None else cur["e21"]
     mult = 1.15 if v_tag == "HIGH" else (0.85 if v_tag == "LOW" else 1.0)
     dr1, ds1, dr2, ds2 = anc + atr * mult, anc - atr * mult, anc + 2 * atr * mult, anc - 2 * atr * mult
 
-    cw, pw, pcr = st.session_state.get("oi_cw", 0.0), st.session_state.get("oi_pw", 0.0), st.session_state.get("oi_pcr", 0.0)
-    oi_tag = f"PCR {pcr:.2f}" if pcr > 0 else "OI: Manual"
-    risk_rs = st.session_state.get("risk_rs", 1000)
+    cw, pw, pcr, risk_rs = st.session_state["oi_cw"], st.session_state["oi_pw"], st.session_state["oi_pcr"], st.session_state["risk_rs"]
+    vol_txt = f"{cur['vr']}x" if cur["vr"] is not None else "N/A"
     sl_d = max(atr * (1.7 if v_tag == "HIGH" else 1.3), p * 0.0012)
     qty = max(0, int(risk_rs / sl_d)) if sl_d > 0 else 0
     sl, t1, t2 = (p + sl_d, p - sl_d * 1.5, p - sl_d * 2.5) if sig == "SELL" else (p - sl_d, p + sl_d * 1.5, p + sl_d * 2.5)
 
+    strike_rows = []
     if symbol in STEPS:
         step = STEPS[symbol]
         atm = int(round(p / step) * step)
         hv = v_tag == "HIGH"
-        if sig == "BUY": sk_t, sk_s = f"{atm - step if hv else atm} CE", ("ITM-1 (High Vol)" if hv else "ATM (Fast Delta)")
-        elif sig == "SELL": sk_t, sk_s = f"{atm + step if hv else atm} PE", ("ITM-1 (High Vol)" if hv else "ATM (Fast Delta)")
-        else: sk_t, sk_s = f"{atm} CE/PE", "Wait Breakout"
-        c4_h = f'<div class="lb">Best Scalp Strike</div><div class="vl">{sk_t}</div><div class="sb">{sk_s} | {oi_tag}</div>'
+        if sig == "BUY":
+            safe_sk, spike_sk = (f"{atm - step} CE" if hv else f"{atm} CE"), (f"{atm + step} CE" if (bc >= 4 and not hv) else f"{atm} CE")
+            sp_note = "Max % Spike (OTM-1)" if (bc >= 4 and not hv) else "Max Gamma (ATM)"
+            strike_rows = [
+                {"Type": "ITM-1 (Safe)", "Strike": f"{atm - step} CE", "Est. Delta": "~0.65", "Est. Move (T1)": f"~{sl_d*1.5*0.65:.1f} pts", "Best Use": "High Vol / Slow Decay"},
+                {"Type": "ATM (Fast)", "Strike": f"{atm} CE", "Est. Delta": "~0.50", "Est. Move (T1)": f"~{sl_d*1.5*0.50:.1f} pts", "Best Use": "Balanced Scalp"},
+                {"Type": "OTM-1 (Spike)", "Strike": f"{atm + step} CE", "Est. Delta": "~0.35", "Est. Move (T1)": f"~{sl_d*1.5*0.35:.1f} pts", "Best Use": "Strong Breakout Only"},
+            ]
+        elif sig == "SELL":
+            safe_sk, spike_sk = (f"{atm + step} PE" if hv else f"{atm} PE"), (f"{atm - step} PE" if (sc >= 4 and not hv) else f"{atm} PE")
+            sp_note = "Max % Spike (OTM-1)" if (sc >= 4 and not hv) else "Max Gamma (ATM)"
+            strike_rows = [
+                {"Type": "ITM-1 (Safe)", "Strike": f"{atm + step} PE", "Est. Delta": "~0.65", "Est. Move (T1)": f"~{sl_d*1.5*0.65:.1f} pts", "Best Use": "High Vol / Slow Decay"},
+                {"Type": "ATM (Fast)", "Strike": f"{atm} PE", "Est. Delta": "~0.50", "Est. Move (T1)": f"~{sl_d*1.5*0.50:.1f} pts", "Best Use": "Balanced Scalp"},
+                {"Type": "OTM-1 (Spike)", "Strike": f"{atm - step} PE", "Est. Delta": "~0.35", "Est. Move (T1)": f"~{sl_d*1.5*0.35:.1f} pts", "Best Use": "Strong Breakdown Only"},
+            ]
+        else:
+            safe_sk, spike_sk, sp_note = f"{atm} CE/PE", "Wait Breakout", "Sideways: Theta Risk"
+        oi_s = f"PCR {pcr:.2f}" if pcr > 0 else "OI: Manual"
+        c4_h = f'<div class="lb">Best Strike · High Spike</div><div class="vl">Spike: {spike_sk}</div><div class="sb">Safe: {safe_sk} · {sp_note} · {oi_s}</div>'
+        plan_txt = f"Safe:{safe_sk} | Spike:{spike_sk} ({sp_note})"
     else:
-        sk_t, sk_s = f"SL {fp(sl, symbol)}", f"T1 {fp(t1, symbol)} | Q:{qty}"
-        c4_h = f'<div class="lb">Scalp Plan (₹{int(risk_rs)})</div><div class="vl">{sk_t}</div><div class="sb">{sk_s}</div>'
+        c4_h = f'<div class="lb">Trade Plan (Risk ₹{int(risk_rs)})</div><div class="vl">SL {fp(sl, symbol)}</div><div class="sb">Target 1: {fp(t1, symbol)} · Qty: {qty}</div>'
+        plan_txt = f"SL:{fp(sl, symbol)} T1:{fp(t1, symbol)} Qty:{qty}"
 
-    c3_l = f"VIX {vix_val:.2f}" if vix_val is not None else f"ATR {fp(atr, symbol)}"
+    c3_l = f"India VIX {vix_val:.2f}" if vix_val is not None else f"ATR {fp(atr, symbol)}"
     st.markdown(
         f'<div class="g4">'
-        f'<div class="cd"><div class="lb">LTP ({exec_tf})</div><div class="vl">{fp(p, symbol)}</div><div class="sb">{cur["chg"]:+.2f}% | H:{fp(cur["dh"], symbol)} L:{fp(cur["dl"], symbol)}</div></div>'
-        f'<div class="cd"><div class="lb">Signal · MTF {bc}B/{sc}S</div><div class="vl"><span class="{bc_cls}">{sig}</span></div><div class="sb">Trend: {"UP" if cur["e9"]>cur["e21"] else "DOWN"} | RSI {cur["rsi"]:.1f}</div></div>'
-        f'<div class="cd"><div class="lb">Volatility · {v_tag}</div><div class="vl">{c3_l}</div><div class="sb">ATR%: {ap:.2f}% | Vol: {cur["vr"] if cur["vr"] else "N/A"}x</div></div>'
+        f'<div class="cd"><div class="lb">Last Price (LTP · {exec_tf})</div><div class="vl">{fp(p, symbol)}</div><div class="sb">{cur["chg"]:+.2f}% · High: {fp(cur["dh"], symbol)} · Low: {fp(cur["dl"], symbol)}</div></div>'
+        f'<div class="cd"><div class="lb">Signal · Multi-TF ({bc} Buy / {sc} Sell)</div><div class="vl"><span class="{bc_cls}">{sig}</span></div><div class="sb">Trend: {"UP ↑" if cur["e9"]>cur["e21"] else "DOWN ↓"} · RSI: {cur["rsi"]:.1f}</div></div>'
+        f'<div class="cd"><div class="lb">Volatility · {v_tag}</div><div class="vl">{c3_l}</div><div class="sb">ATR%: {ap:.2f}% · Volume: {vol_txt}</div></div>'
         f'<div class="cd">{c4_h}</div></div>', unsafe_allow_html=True
     )
 
     st.markdown(
-        f'<div class="g7">'
-        f'<div class="pv pr">R3<br>{fp(r3, symbol)}</div><div class="pv pr">R2<br>{fp(r2, symbol)}</div><div class="pv pr">R1<br>{fp(r1, symbol)}</div>'
-        f'<div class="pv pp">PIVOT<br>{fp(pp, symbol)}</div>'
-        f'<div class="pv ps">S1<br>{fp(s1, symbol)}</div><div class="pv ps">S2<br>{fp(s2, symbol)}</div><div class="pv ps">S3<br>{fp(s3, symbol)}</div></div>'
-        f'<div class="g6">'
-        f'<div class="pv pm">DR1<br>{fp(dr1, symbol)}</div><div class="pv pm">DR2<br>{fp(dr2, symbol)}</div><div class="pv pm">VWAP<br>{fp(cur["vwap"], symbol)}</div>'
-        f'<div class="pv pm">DS1<br>{fp(ds1, symbol)}</div><div class="pv pm">DS2<br>{fp(ds2, symbol)}</div><div class="pv pm">PDH/L<br>{fp(pdh, symbol)}/{fp(pdl, symbol)}</div></div>', unsafe_allow_html=True
+        f'<div class="g3">'
+        f'<div class="pv pr">Resistance 1 (R1)<br>{fp(r1, symbol)}</div><div class="pv pr">Resistance 2 (R2)<br>{fp(r2, symbol)}</div><div class="pv pr">Resistance 3 (R3)<br>{fp(r3, symbol)}</div></div>'
+        f'<div class="pv pp">Central Pivot Point (P): {fp(pp, symbol)} &nbsp;|&nbsp; Prev Day High: {fp(pdh, symbol)} &nbsp;|&nbsp; Prev Day Low: {fp(pdl, symbol)}</div>'
+        f'<div class="g3">'
+        f'<div class="pv ps">Support 1 (S1)<br>{fp(s1, symbol)}</div><div class="pv ps">Support 2 (S2)<br>{fp(s2, symbol)}</div><div class="pv ps">Support 3 (S3)<br>{fp(s3, symbol)}</div></div>'
+        f'<div class="g3">'
+        f'<div class="pv pm">Dynamic Res 1<br>{fp(dr1, symbol)}</div><div class="pv pm">Dynamic Res 2<br>{fp(dr2, symbol)}</div><div class="pv pm">Intraday VWAP<br>{fp(cur["vwap"], symbol)}</div></div>'
+        f'<div class="g3">'
+        f'<div class="pv pm">Dynamic Sup 1<br>{fp(ds1, symbol)}</div><div class="pv pm">Dynamic Sup 2<br>{fp(ds2, symbol)}</div><div class="pv pm">Candle Avg (ATR)<br>{fp(atr, symbol)}</div></div>', unsafe_allow_html=True
     )
 
-    oi_note = f" | CW:{cw:g} PW:{pw:g} PCR:{pcr:.2f}" if (cw or pw or pcr) else ""
-    summary = (f"Nikhil Scalp Pro | {pick} ({symbol}) {exec_tf}\nLTP: {fp(p,symbol)} | Sig: {sig} | MTF: {bc}B/{sc}S\n"
-               f"Vol: {v_tag} (ATR% {ap:.2f}%)" + (f" | VIX: {vix_val:.2f}" if vix_val else "") + f" | RSI: {cur['rsi']:.1f}\n"
-               f"Pivots R3:{fp(r3,symbol)} R2:{fp(r2,symbol)} R1:{fp(r1,symbol)} | P:{fp(pp,symbol)} | S1:{fp(s1,symbol)} S2:{fp(s2,symbol)} S3:{fp(s3,symbol)}\n"
-               f"Dyn S/R DR1:{fp(dr1,symbol)} DS1:{fp(ds1,symbol)} | VWAP:{fp(cur['vwap'],symbol)}{oi_note}\n"
-               f"Plan: {sk_t} ({sk_s}) | E:{fp(p,symbol)} SL:{fp(sl,symbol)} T1:{fp(t1,symbol)} T2:{fp(t2,symbol)}")
+    oi_note = f" | Call Wall:{cw:g} Put Wall:{pw:g} PCR:{pcr:.2f}" if (cw or pw or pcr) else ""
+    summary = (f"Nikhil Scalp Pro | {pick} ({symbol}) {exec_tf}\nLTP: {fp(p,symbol)} | Signal: {sig} | Multi-TF: {bc} Buy / {sc} Sell\n"
+               f"Volatility: {v_tag} (ATR% {ap:.2f}%)" + (f" | VIX: {vix_val:.2f}" if vix_val else "") + f" | RSI: {cur['rsi']:.1f}\n"
+               f"R1:{fp(r1,symbol)} R2:{fp(r2,symbol)} R3:{fp(r3,symbol)} | Pivot:{fp(pp,symbol)} | S1:{fp(s1,symbol)} S2:{fp(s2,symbol)} S3:{fp(s3,symbol)}\n"
+               f"Dynamic R1:{fp(dr1,symbol)} S1:{fp(ds1,symbol)} | VWAP:{fp(cur['vwap'],symbol)}{oi_note}\n"
+               f"Strike/Plan: {plan_txt} | Entry:{fp(p,symbol)} SL:{fp(sl,symbol)} T1:{fp(t1,symbol)} T2:{fp(t2,symbol)}")
 
-    t_mtf, t_bar, t_oi, t_ai = st.tabs(["MTF (1m→1d)", "Recent Bars", "OI & Trade", "AI Scalp"])
-    with t_mtf: st.dataframe(pd.DataFrame(rows), hide_index=True)
-    with t_bar:
-        rd = dfs[exec_tf].tail(10).sort_index(ascending=False)
-        st.dataframe(pd.DataFrame({"IST": rd.index.strftime("%d-%b %H:%M" if exec_tf != "1d" else "%d-%b-%y"), "O": rd["Open"].astype(float).map(lambda x: fp(x, symbol)).values, "H": rd["High"].astype(float).map(lambda x: fp(x, symbol)).values, "L": rd["Low"].astype(float).map(lambda x: fp(x, symbol)).values, "C": rd["Close"].astype(float).map(lambda x: fp(x, symbol)).values, "Rng": (rd["High"].astype(float) - rd["Low"].astype(float)).map(lambda x: fp(x, symbol)).values}), hide_index=True)
+    t_mtf, t_oi, t_ai = st.tabs(["Multi-Timeframe (1m→1d)", "OI, Strike & Trade Setup", "AI Scalp View"])
+    with t_mtf:
+        st.dataframe(pd.DataFrame(rows), hide_index=True)
     with t_oi:
+        if strike_rows:
+            st.caption("Estimated spike comparison (spot trend + volatility ke basis par; exact live premium/IV/Greeks broker chain se verify karein):")
+            st.dataframe(pd.DataFrame(strike_rows), hide_index=True)
         oc1, oc2, oc3, oc4 = st.columns(4)
         oc1.number_input("Call OI Wall", min_value=0.0, step=50.0, key="oi_cw")
         oc2.number_input("Put OI Wall", min_value=0.0, step=50.0, key="oi_pw")
-        oc3.number_input("PCR (OI)", min_value=0.0, step=0.05, key="oi_pcr")
-        oc4.number_input("Risk (₹)", min_value=100, value=1000, step=100, key="risk_rs")
-        st.caption("Yahoo free feed mein live NSE OI/PCR nahi aata; broker app se upar fill karke Summary/AI mein use karein.")
+        oc3.number_input("PCR (Put/Call)", min_value=0.0, step=0.05, key="oi_pcr")
+        oc4.number_input("Max Risk (₹)", min_value=100, step=100, key="risk_rs")
+        st.caption("Free Yahoo feed mein live NSE OI/PCR aur Option Premium nahi milta; broker app se upar fill karke Summary/AI mein use karein.")
         st.code(summary)
         if st.button("Send Summary to Telegram"):
             ok, msg = send_tg(summary); (st.success(msg) if ok else st.error(msg))
     with t_ai:
         if st.button("Generate AI Scalp View"):
             with st.spinner("Analyzing..."):
-                snap = "\n".join([f"{r['TF']} {r['Sig']} RSI:{r['RSI']} Trd:{r['Trd']}" for r in rows])
-                st.session_state["last_ai"] = ask_ai(f"Hinglish mein short, crisp scalping view do (Bias, Strike/Entry, Key S/R, Risk):\n{summary}\n{snap}")
+                snap = "\n".join([f"{r['Timeframe']} {r['Signal']} RSI:{r['RSI (14)']} Trend:{r['Trend']}" for r in rows])
+                st.session_state["last_ai"] = ask_ai(f"Hinglish mein short, clear scalping view do (Trend, Best Spike Strike/Entry, Key S/R, Risk):\n{summary}\n{snap}")
         if "last_ai" in st.session_state:
             st.write(st.session_state["last_ai"])
             if st.button("Send AI to Telegram"):
                 ok, msg = send_tg(f"AI Scalp ({pick}):\n\n{st.session_state['last_ai'][:3500]}"); (st.success(msg) if ok else st.error(msg))
+
+    st.markdown(
+        '<div class="gl"><div class="gl-t">Full Forms & Short Meaning Guide</div><div class="gl-g">'
+        '<div><b>LTP:</b> Last Traded Price (abhi ka live price)</div>'
+        '<div><b>MTF / Multi-TF:</b> Multiple Timeframes (1m se 1d tak signal count)</div>'
+        '<div><b>RSI (14):</b> Relative Strength Index (&gt;60 strong up, &lt;40 weak down)</div>'
+        '<div><b>ATR / ATR%:</b> Average True Range (average candle size / volatility)</div>'
+        '<div><b>VWAP:</b> Volume Weighted Average Price (intraday fair price)</div>'
+        '<div><b>India VIX:</b> Volatility Index (zyada VIX = bade aur tez moves)</div>'
+        '<div><b>R1, R2, R3:</b> Resistance 1, 2, 3 (upar rukawat wale levels)</div>'
+        '<div><b>S1, S2, S3:</b> Support 1, 2, 3 (niche sahare wale levels)</div>'
+        '<div><b>Pivot (P):</b> Central Pivot Point (balance / deciding level)</div>'
+        '<div><b>Dynamic Res/Sup:</b> ATR aur VWAP se live badalne wale levels</div>'
+        '<div><b>PDH / PDL:</b> Previous Day High / Low (pichle din ka high/low)</div>'
+        '<div><b>OI:</b> Open Interest (kitne option contracts open hain)</div>'
+        '<div><b>PCR:</b> Put-Call Ratio (Put OI ÷ Call OI; &gt;1 support, &lt;0.7 weak)</div>'
+        '<div><b>CE / PE:</b> Call Option (tezi) / Put Option (mandi)</div>'
+        '<div><b>ATM / ITM-1 / OTM-1:</b> Spot ke barabar / andar / 1 strike bahar</div>'
+        '<div><b>Delta / Gamma:</b> Option kitna chalega / kitni tez spike aayega</div>'
+        '<div><b>SL / T1 / T2:</b> Stop Loss / Target 1 / Target 2</div>'
+        '<div><b>TF / Vol:</b> Timeframe / Volume (kitni kharid-bikri hui)</div>'
+        '</div></div>', unsafe_allow_html=True
+    )
 
 if hasattr(st, "fragment") and ref_sec:
     st.fragment(run_every=ref_sec)(render_terminal)()
