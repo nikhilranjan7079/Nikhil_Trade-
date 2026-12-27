@@ -317,53 +317,51 @@ with tab1:
 
     live_dynamic_sr()
 
+    import json
     import streamlit.components.v1 as components
-    tv_map = {
-        "^NSEI": "BSE:SENSEX",
-        "^NSEBANK": "BSE:BANKBEES",
-        "^BSESN": "BSE:SENSEX",
-        "BTC-USD": "BINANCE:BTCUSDT",
-        "GC=F": "OANDA:XAUUSD",
-        "BAJAJ-AUTO.NS": "BSE:BAJAJ_AUTO",
-        "M&M.NS": "BSE:M_M",
-    }
-    if symbol in tv_map:
-        tv_syn = tv_map[symbol]
-    elif symbol.endswith(".NS"):
-        tv_syn = "BSE:" + symbol.replace(".NS", "").replace("-", "_").replace("&", "_")
-    elif symbol.endswith(".BO"):
-        tv_syn = "BSE:" + symbol.replace(".BO", "").replace("-", "_").replace("&", "_")
-    else:
-        tv_syn = symbol
 
+    tv_link_sym = "NSE:NIFTY" if symbol == "^NSEI" else ("NSE:BANKNIFTY" if symbol == "^NSEBANK" else ("BSE:SENSEX" if symbol == "^BSESN" else ("NSE:" + symbol.replace(".NS", "") if symbol.endswith(".NS") else symbol)))
+    st.markdown(f'<div style="text-align:right;margin-bottom:4px;"><a href="https://www.tradingview.com/chart/?symbol={tv_link_sym}" target="_blank" style="color:#2962ff;font-size:12px;text-decoration:none;font-weight:600;">Open {tv_link_sym} on TradingView ↗</a></div>', unsafe_allow_html=True)
 
-    tf_map = {"5m": "5", "15m": "15", "30m": "30", "1h": "60", "1d": "D"}
-    tv_tf = tf_map.get(interval, "15")
-    tv_html = f"""
-    <style>html, body {{ margin: 0; padding: 0; width: 100%; height: 100%; background: #131722; }}</style>
-    <div class="tradingview-widget-container" style="width:100%;height:620px;">
-      <div class="tradingview-widget-container__widget" style="width:100%;height:620px;"></div>
-      <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
-      {{
-        "width": "100%",
-        "height": 620,
-        "symbol": "{tv_syn}",
-        "interval": "{tv_tf}",
-        "timezone": "Asia/Kolkata",
-        "theme": "dark",
-        "style": "1",
-        "locale": "en",
-        "allow_symbol_change": true,
-        "hide_side_toolbar": false,
-        "hide_top_toolbar": false,
-        "withdateranges": true,
-        "studies": ["STD;EMA"],
-        "support_host": "https://www.tradingview.com"
-      }}
-      </script>
-    </div>
-    """
-    components.html(tv_html, height=640)
+    cdf = fetch_data(symbol, period, interval)
+    if not cdf.empty:
+        cdf = add_indicators(cdf).copy()
+        cdf = cdf[~cdf.index.duplicated(keep="last")].sort_index()
+        candles, ema9_data, ema21_data = [], [], []
+        for ts, row in cdf.iterrows():
+            t = int(pd.Timestamp(ts).timestamp()) + 19800
+            candles.append({"time": t, "open": round(float(row["Open"]), 2), "high": round(float(row["High"]), 2), "low": round(float(row["Low"]), 2), "close": round(float(row["Close"]), 2)})
+            if "EMA9" in cdf and not np.isnan(row["EMA9"]):
+                ema9_data.append({"time": t, "value": round(float(row["EMA9"]), 2)})
+            if "EMA21" in cdf and not np.isnan(row["EMA21"]):
+                ema21_data.append({"time": t, "value": round(float(row["EMA21"]), 2)})
+
+        tv_lw_html = f"""
+        <div id="tvchart" style="width:100%;height:500px;background:#131722;border-radius:8px;overflow:hidden;"></div>
+        <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+        <script>
+          const chart = LightweightCharts.createChart(document.getElementById('tvchart'), {{
+            layout: {{ background: {{ color: '#131722' }}, textColor: '#d1d4dc' }},
+            grid: {{ vertLines: {{ color: '#1e222d' }}, horzLines: {{ color: '#1e222d' }} }},
+            crosshair: {{ mode: LightweightCharts.CrosshairMode.Normal }},
+            rightPriceScale: {{ borderColor: '#2a2e39' }},
+            timeScale: {{ borderColor: '#2a2e39', timeVisible: true, secondsVisible: false }},
+          }});
+          const cSeries = chart.addCandlestickSeries({{
+            upColor: '#26a69a', downColor: '#ef5350', borderVisible: false,
+            wickUpColor: '#26a69a', wickDownColor: '#ef5350'
+          }});
+          cSeries.setData({json.dumps(candles)});
+          const e9 = chart.addLineSeries({{ color: '#2962ff', lineWidth: 1.5 }});
+          e9.setData({json.dumps(ema9_data)});
+          const e21 = chart.addLineSeries({{ color: '#ff9800', lineWidth: 1.5 }});
+          e21.setData({json.dumps(ema21_data)});
+          chart.timeScale().fitContent();
+          window.addEventListener('resize', () => chart.applyOptions({{ width: document.getElementById('tvchart').clientWidth }}));
+        </script>
+        """
+        components.html(tv_lw_html, height=510)
+
 
 
 
