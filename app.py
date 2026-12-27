@@ -573,133 +573,44 @@ with tab1:
             b.classList.toggle('on', v); S[k].applyOptions({{ visible: v }});
           }}
           function togPane(id, v) {{
-            const el = document.getElementById(id);
-            el.style.display = v ? 'block' : 'none';
-            if (v) {{
-              const w = document.getElementById('tvchart').clientWidth;
-              if (id === 'rsiPane') {{ rsiChart.applyOptions({{ width: w, height: 110 }}); rsiChart.timeScale().fitContent(); }}
-              if (id === 'macdPane') {{ macdChart.applyOptions({{ width: w, height: 110 }}); macdChart.timeScale().fitContent(); }}
-            }}
-          }}
-          function quickPane(id, bid) {{
-            const b = document.getElementById(bid); const v = !b.classList.contains('on');
-            b.classList.toggle('on', v); togPane(id, v);
-          }}
+    import json
+    import streamlit.components.v1 as components
 
-          let pivLines = [];
-          function togPivot(v) {{
-            pivLines.forEach(l => cSeries.removePriceLine(l)); pivLines = [];
-            if (v) {{
-              pivLines.push(cSeries.createPriceLine({{ price: {piv_r1}, color: '#ef5350', lineWidth: 1, lineStyle: 2, title: 'R1' }}));
-              pivLines.push(cSeries.createPriceLine({{ price: {piv_p}, color: '#ffeb3b', lineWidth: 1, lineStyle: 2, title: 'P' }}));
-              pivLines.push(cSeries.createPriceLine({{ price: {piv_s1}, color: '#26a69a', lineWidth: 1, lineStyle: 2, title: 'S1' }}));
-            }}
-          }}
+    tv_link_sym = "NSE:NIFTY" if symbol == "^NSEI" else ("NSE:BANKNIFTY" if symbol == "^NSEBANK" else ("BSE:SENSEX" if symbol == "^BSESN" else ("NSE:" + symbol.replace(".NS", "") if symbol.endswith(".NS") else symbol)))
+    st.markdown(f'<div style="text-align:right;margin-bottom:4px;"><a href="https://www.tradingview.com/chart/?symbol={tv_link_sym}" target="_blank" style="color:#2962ff;font-size:12px;text-decoration:none;font-weight:600;">Open {tv_link_sym} on TradingView ↗</a></div>', unsafe_allow_html=True)
 
-          // 10 Drawing Tools Logic
-          let mode = null, pt1 = null, stack = [], markers = [];
-          const hints = {{
-            trend: 'Trendline: Tap 2 pts', ray: 'Ray: Tap 2 pts', hline: 'H-Line: Tap chart',
-            fib: 'Fib: Tap High & Low', chan: 'Channel: Tap 2 pts', long: 'Long: Tap Entry',
-            short: 'Short: Tap Entry', meas: 'Measure: Tap 2 pts', mark: 'Marker: Tap candle'
-          }};
-          function setMode(m) {{
-            mode = m; pt1 = null;
-            document.querySelectorAll('.lbar .tbtn').forEach(b => b.classList.remove('on'));
-            const active = document.getElementById('m_' + (m || 'none'));
-            if (active) active.classList.add('on');
-            document.getElementById('hint').innerText = m ? hints[m] : 'Cursor';
-          }}
+    cdf = fetch_data(symbol, period, interval)
+    if not cdf.empty:
+        cdf = add_indicators(cdf).copy()
+        cdf = cdf[~cdf.index.duplicated(keep="last")].sort_index()
+        cdf["EMA50"] = cdf["Close"].ewm(span=50, adjust=False).mean()
+        cdf["EMA200"] = cdf["Close"].ewm(span=200, adjust=False).mean()
+        sma20, std20 = cdf["Close"].rolling(20).mean(), cdf["Close"].rolling(20).std()
+        cdf["BB_UP"], cdf["BB_DN"] = sma20 + 2 * std20, sma20 - 2 * std20
+        tr = pd.concat([cdf["High"] - cdf["Low"], (cdf["High"] - cdf["Close"].shift()).abs(), (cdf["Low"] - cdf["Close"].shift()).abs()], axis=1).max(axis=1)
+        atr10 = tr.rolling(10).mean()
+        last_atr = float(atr10.dropna().iloc[-1]) if not atr10.dropna().empty else float(cdf["Close"].iloc[-1]) * 0.005
+        cdf["VWAP_C"] = ((cdf["High"] + cdf["Low"] + cdf["Close"]) / 3 * cdf["Volume"]).cumsum() / cdf["Volume"].replace(0, np.nan).cumsum() if ("Volume" in cdf and cdf["Volume"].sum() > 0) else np.nan
 
-          function undoDraw() {{
-            if (!stack.length) return;
-            const last = stack.pop();
-            if (last.t === 'pl') last.items.forEach(l => cSeries.removePriceLine(l));
-            else if (last.t === 'sr') last.items.forEach(s => chart.removeSeries(s));
-            else if (last.t === 'mk') {{ markers.pop(); cSeries.setMarkers(markers); }}
-          }}
-          function clearAll() {{
-            while (stack.length) undoDraw();
-            setMode(null);
-          }}
+        candles, e9_d, e21_d, e50_d, e200_d, bbu_d, bbd_d, vw_d, vol_d = [], [], [], [], [], [], [], [], []
+        for ts, r in cdf.iterrows():
+            t = int(pd.Timestamp(ts).timestamp()) + 19800
+            o, h, l, c = round(float(r["Open"]), 2), round(float(r["High"]), 2), round(float(r["Low"]), 2), round(float(r["Close"]), 2)
+            candles.append({"time": t, "open": o, "high": h, "low": l, "close": c})
+            if "EMA9" in cdf and not np.isnan(r["EMA9"]): e9_d.append({"time": t, "value": round(float(r["EMA9"]), 2)})
+            if "EMA21" in cdf and not np.isnan(r["EMA21"]): e21_d.append({"time": t, "value": round(float(r["EMA21"]), 2)})
+            if not np.isnan(r["EMA50"]): e50_d.append({"time": t, "value": round(float(r["EMA50"]), 2)})
+            if not np.isnan(r["EMA200"]): e200_d.append({"time": t, "value": round(float(r["EMA200"]), 2)})
+            if not np.isnan(r["BB_UP"]): bbu_d.append({"time": t, "value": round(float(r["BB_UP"]), 2)})
+            if not np.isnan(r["BB_DN"]): bbd_d.append({"time": t, "value": round(float(r["BB_DN"]), 2)})
+            if not np.isnan(r["VWAP_C"]): vw_d.append({"time": t, "value": round(float(r["VWAP_C"]), 2)})
+            if "Volume" in cdf and not np.isnan(r["Volume"]) and float(r["Volume"]) > 0:
+                vol_d.append({"time": t, "value": float(r["Volume"]), "color": "rgba(38,166,154,0.45)" if c >= o else "rgba(239,83,80,0.45)"})
 
-          chart.subscribeClick(param => {{
-            if (!mode || !param.point) return;
-            const price = cSeries.coordinateToPrice(param.point.y);
-            if (price === null) return;
-
-            if (mode === 'hline') {{
-              const pl = cSeries.createPriceLine({{ price, color: '#ffeb3b', lineWidth: 1.5, lineStyle: 2, axisLabelVisible: true, title: 'S/R' }});
-              stack.push({{ t: 'pl', items: [pl] }}); setMode(null);
-            }} else if (mode === 'long' || mode === 'short') {{
-              const isL = mode === 'long';
-              const sl = isL ? price - 1.5 * lastAtr : price + 1.5 * lastAtr;
-              const tg = isL ? price + 3.0 * lastAtr : price - 3.0 * lastAtr;
-              const p1 = cSeries.createPriceLine({{ price, color: '#9e9e9e', lineWidth: 1.5, title: isL ? 'LONG' : 'SHORT' }});
-              const p2 = cSeries.createPriceLine({{ price: tg, color: '#26a69a', lineWidth: 1.5, lineStyle: 2, title: 'TARGET' }});
-              const p3 = cSeries.createPriceLine({{ price: sl, color: '#ef5350', lineWidth: 1.5, lineStyle: 2, title: 'SL' }});
-              stack.push({{ t: 'pl', items: [p1, p2, p3] }}); setMode(null);
-            }} else if (mode === 'mark' && param.time) {{
-              markers.push({{ time: param.time, position: 'aboveBar', color: '#ffeb3b', shape: 'arrowDown', text: 'Note' }});
-              markers.sort((a, b) => a.time - b.time);
-              cSeries.setMarkers(markers);
-              stack.push({{ t: 'mk' }}); setMode(null);
-            }} else if (['trend', 'ray', 'fib', 'chan', 'meas'].includes(mode) && param.time) {{
-              if (!pt1) {{
-                pt1 = {{ time: param.time, value: price }};
-                document.getElementById('hint').innerText = 'Now tap 2nd point';
-              }} else {{
-                const pt2 = {{ time: param.time, value: price }};
-                if (mode === 'fib') {{
-                  const diff = pt1.value - pt2.value;
-                  const lvls = [[0,'#787b86'],[0.236,'#ef5350'],[0.382,'#ff9800'],[0.5,'#4caf50'],[0.618,'#00bcd4'],[0.786,'#2962ff'],[1,'#787b86']];
-                  const pls = lvls.map(([r, col]) => cSeries.createPriceLine({{
-                    price: pt2.value + diff * r, color: col, lineWidth: 1, lineStyle: 2, title: (r * 100).toFixed(1) + '%'
-                  }}));
-                  stack.push({{ t: 'pl', items: pls }}); setMode(null);
-                }} else {{
-                  const pts = [pt1, pt2].sort((a, b) => a.time - b.time);
-                  if (pts[0].time !== pts[1].time) {{
-                    let linePts = pts;
-                    if (mode === 'ray') {{
-                      const endT = candles[candles.length - 1].time;
-                      const slope = (pts[1].value - pts[0].value) / (pts[1].time - pts[0].time);
-                      linePts = [pts[0], {{ time: endT, value: pts[0].value + slope * (endT - pts[0].time) }}];
-                    }}
-                    const ls = chart.addLineSeries({{ color: mode === 'meas' ? '#00bcd4' : '#ffeb3b', lineWidth: 2, lineStyle: mode === 'meas' ? 2 : 0, priceLineVisible: false, lastValueVisible: false }});
-                    ls.setData(linePts);
-                    const sList = [ls];
-                    if (mode === 'chan') {{
-                      const off = Math.max(Math.abs(pts[1].value - pts[0].value) * 0.4, lastAtr * 2);
-                      const ls2 = chart.addLineSeries({{ color: '#2962ff', lineWidth: 1.5, lineStyle: 2, priceLineVisible: false, lastValueVisible: false }});
-                      ls2.setData(pts.map(p => ({{ time: p.time, value: p.value + off }})));
-                      sList.push(ls2);
-                    }}
-                    stack.push({{ t: 'sr', items: sList }});
-                    if (mode === 'meas') {{
-                      const dp = (pt2.value - pt1.value).toFixed(2);
-                      const pct = (((pt2.value - pt1.value) / pt1.value) * 100).toFixed(2);
-                      setMode(null);
-                      document.getElementById('hint').innerText = `Range: ${{dp}} pts (${{pct}}%)`;
-                      return;
-                    }}
-                  }}
-                  setMode(null);
-                }}
-              }}
-            }}
-          }});
-
-          chart.timeScale().fitContent();
-          window.addEventListener('resize', () => {{
-            const w = document.getElementById('tvchart').clientWidth;
-            chart.applyOptions({{ width: w }});
-            rsiChart.applyOptions({{ width: w }});
-            macdChart.applyOptions({{ width: w }});
-          }});
-        </script>
-        """
-        components.html(tv_lw_html, height=720)
+        tv_lw_html = f"""
+        <style>
+          body{{margin:0;background:#131722;font-family:sans-serif;color:#d1d4dc;}}
+          .tb{{display:flex;gap:4px;padding:5px;background:#1e222d;border-bottom:1px solid #2a2e39;flex-wrap:
 
 
 
