@@ -1,1 +1,209 @@
+import os
+import requests
+import numpy as np
+import pandas as pd
+import yfinance as yf
+import plotly.graph_objects as go
+import streamlit as st
 
+st.set_page_config(page_title="Nikhil AI Trade Pro", page_icon="📈", layout="wide")
+
+def get_secret(key: str) -> str:
+    try:
+        if key in st.secrets:
+            return str(st.secrets[key]).strip()
+    except Exception:
+        pass
+    return os.environ.get(key, "").strip()
+
+GEMINI_API_KEY = get_secret("GEMINI_API_KEY")
+TELEGRAM_BOT_TOKEN = get_secret("TELEGRAM_BOT_TOKEN")
+TELEGRAM_CHAT_ID = get_secret("TELEGRAM_CHAT_ID")
+
+def send_telegram(message: str):
+    if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
+        return False, "Telegram Bot Token ya Chat ID Secrets mein missing hai."
+    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
+    try:
+        res = requests.post(
+            url,
+            json={"chat_id": TELEGRAM_CHAT_ID, "text": message},
+            timeout=15,
+        )
+        data = res.json()
+        if res.status_code == 200 and data.get("ok"):
+            return True, "Telegram par message bhej diya gaya!"
+        return False, f"Telegram Error: {data.get('description', res.text)}"
+    except Exception as e:
+        return False, f"Connection Error: {e}"
+
+@st.cache_data(ttl=60)
+def fetch_data(symbol: str, period: str, interval: str) -> pd.DataFrame:
+    df = yf.download(symbol, period=period, interval=interval, progress=False)
+    if df is None or df.empty:
+        return pd.DataFrame()
+    if isinstance(df.columns, pd.MultiIndex):
+        df.columns = df.columns.get_level_values(0)
+    df = df.dropna().copy()
+    return df
+
+def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
+    df["EMA9"] = df["Close"].ewm(span=9, adjust=False).mean()
+    df["EMA21"] = df["Close"].ewm(span=21, adjust=False).mean()
+    delta = df["Close"].diff()
+    gain = delta.clip(lower=0).rolling(14).mean()
+    loss = (-delta.clip(upper=0)).rolling(14).mean()
+    rs = gain / loss.replace(0, np.nan)
+    df["RSI"] = 100 - (100 / (1 + rs))
+    high_low = df["High"] - df["Low"]
+    high_close = (df["High"] - df["Close"].shift()).abs()
+    low_close = (df["Low"] - df["Close"].shift()).abs()
+    tr = pd.concat([high_low, high_close, low_close], axis=1).max(axis=1)
+    df["ATR"] = tr.rolling(14).mean()
+    return df
+
+def ask_gemini(prompt: str):
+    if not GEMINI_API_KEY:
+        return "GEMINI_API_KEY Streamlit Secrets mein set nahi hai."
+    try:
+        from google import genai
+        client = genai.Client(api_key=GEMINI_API_KEY)
+        last_err = ""
+        for model_name in ["gemini-2.5-flash", "gemini-2.0-flash"]:
+            try:
+                resp = client.models.generate_content(model=model_name, contents=prompt)
+                if resp and getattr(resp, "text", None):
+                    return resp.text
+            except Exception as e:
+                last_err = str(e)
+        return f"Gemini Error: {last_err}"
+    except Exception as e:
+        return f"Gemini Library Error: {e}"
+
+st.title("📈 Nikhil AI Trade Pro")
+st.caption("Live Market Chart, Support/Resistance, AI Setup & Telegram Alerts")
+
+PRESETS = {
+    "NIFTY 50": "^NSEI",
+    "BANK NIFTY": "^NSEBANK",
+    "RELIANCE": "RELIANCE.NS",
+    "HDFC BANK": "HDFCBANK.NS",
+    "TCS": "TCS.NS",
+    "BTC / USD": "BTC-USD",
+    "GOLD": "GC=F",
+    "Custom Symbol": "CUSTOM",
+}
+
+with st.sidebar:
+    st.header("Settings")
+    choice = st.selectbox("Market / Stock", list(PRESETS.keys()))
+    if PRESETS[choice] == "CUSTOM":
+        symbol = st.text_input("Ticker likhein (e.g. SBIN.NS, ETH-USD)", value="SBIN.NS").strip()
+    else:
+        symbol = PRESETS[choice]
+    interval = st.selectbox("Timeframe", ["5m", "15m", "30m", "1h", "1d"], index=1)
+    period_map = {"5m": "5d", "15m": "5d", "30m": "1mo", "1h": "1mo", "1d": "6mo"}
+    period = period_map[interval]
+    if st.button("🔄 Refresh Data"):
+        st.cache_data.clear()
+        st.rerun()
+
+df = fetch_data(symbol, period, interval)
+if df.empty or len(df) < 25:
+    st.error(f"'{symbol}' ka data nahi mila. Sahi ticker check karein ya thodi der baad refresh karein.")
+    st.stop()
+
+df = add_indicators(df)
+latest = df.iloc[-1]
+price = float(latest["Close"])
+ema9 = float(latest["EMA9"])
+ema21 = float(latest["EMA21"])
+rsi = float(latest["RSI"]) if not np.isnan(latest["RSI"]) else 50.0
+atr = float(latest["ATR"]) if not np.isnan(latest["ATR"]) else price * 0.005
+
+recent = df.tail(30)
+support = float(recent["Low"].min())
+resistance = float(recent["High"].max())
+
+if ema9 > ema21 and 45 <= rsi <= 70:
+    signal = "BUY (Bullish)"
+    sl = price - 1.5 * atr
+    t1 = price + 1.5 * atr
+    t2 = price + 3.0 * atr
+elif ema9 < ema21 and 30 <= rsi <= 55:
+    signal = "SELL (Bearish)"
+    sl = price + 1.5 * atr
+    t1 = price - 1.5 * atr
+    t2 = price - 3.0 * atr
+else:
+    signal = "WAIT (Sideways / Overextended)"
+    sl = support
+    t1 = resistance
+    t2 = resistance + atr
+
+summary_text = (
+    f"Nikhil AI Trade Pro Alert\n"
+    f"Symbol: {symbol} ({interval})\n"
+    f"Price: {price:.2f}\n"
+    f"Signal: {signal}\n"
+    f"RSI(14): {rsi:.1f} | EMA9: {ema9:.2f} | EMA21: {ema21:.2f}\n"
+    f"Support: {support:.2f} | Resistance: {resistance:.2f}\n"
+    f"Entry: {price:.2f} | SL: {sl:.2f}\n"
+    f"Target 1: {t1:.2f} | Target 2: {t2:.2f}"
+)
+
+tab1, tab2 = st.tabs(["Live Chart, S&R & Setup", "AI Trade Analysis"])
+
+with tab1:
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Live Price", f"{price:.2f}")
+    c2.metric("Signal", signal.split(" ")[0])
+    c3.metric("Support", f"{support:.2f}")
+    c4.metric("Resistance", f"{resistance:.2f}")
+
+    fig = go.Figure()
+    fig.add_trace(go.Candlestick(
+        x=df.index, open=df["Open"], high=df["High"], low=df["Low"], close=df["Close"], name="Price"
+    ))
+    fig.add_trace(go.Scatter(x=df.index, y=df["EMA9"], name="EMA 9", line=dict(color="cyan", width=1.5)))
+    fig.add_trace(go.Scatter(x=df.index, y=df["EMA21"], name="EMA 21", line=dict(color="orange", width=1.5)))
+    fig.add_hline(y=support, line_dash="dash", line_color="lime", annotation_text="Support")
+    fig.add_hline(y=resistance, line_dash="dash", line_color="red", annotation_text="Resistance")
+    fig.update_layout(
+        template="plotly_dark",
+        xaxis_rangeslider_visible=False,
+        height=460,
+        margin=dict(l=10, r=10, t=30, b=10),
+    )
+    st.plotly_chart(fig)
+
+    st.subheader("Trade Setup Summary")
+    st.code(summary_text)
+
+    if st.button("📩 Test / Send Summary to Telegram"):
+        ok, msg = send_telegram(summary_text)
+        if ok:
+            st.success(msg)
+        else:
+            st.error(msg)
+
+with tab2:
+    st.subheader("Gemini AI Market View")
+    if st.button("🤖 Generate AI Analysis"):
+        with st.spinner("AI chart analyze kar raha hai..."):
+            prompt = (
+                f"Tum ek disciplined Indian stock/market technical analyst ho. "
+                f"Is data ke basis par Hinglish mein short, clear analysis do "
+                f"(Trend, Key Levels, Risk Warning):\n{summary_text}"
+            )
+            ai_reply = ask_gemini(prompt)
+            st.session_state["last_ai"] = ai_reply
+
+    if "last_ai" in st.session_state:
+        st.write(st.session_state["last_ai"])
+        if st.button("📩 Send AI Analysis to Telegram"):
+            ok, msg = send_telegram(f"AI Analysis ({symbol}):\n\n{st.session_state['last_ai'][:3500]}")
+            if ok:
+                st.success(msg)
+            else:
+                st.error(msg)
