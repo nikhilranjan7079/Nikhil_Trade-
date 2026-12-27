@@ -347,7 +347,7 @@ with tab1:
       {{
         "width": "100%",
         "height": 620,
-        "symbol": "{tv_sym}",
+        "symbol": "{tv_syn}",
         "interval": "{tv_tf}",
         "timezone": "Asia/Kolkata",
         "theme": "dark",
