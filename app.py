@@ -307,7 +307,7 @@ with tab1:
             f'<div style="background:#261619;border-radius:6px;padding:5px 2px;"><div style="font-size:10px;color:#ff6b6b;">R2</div><div style="font-size:13px;font-weight:700;color:#fff;">{r2:.2f}</div></div>'
             f'<div style="background:#261619;border-radius:6px;padding:5px 2px;"><div style="font-size:10px;color:#ff6b6b;">R3</div><div style="font-size:13px;font-weight:700;color:#fff;">{r3:.2f}</div></div>'
             '</div>'
-            '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;">'
+                            '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;">'
             f'<div style="background:#13261d;border-radius:6px;padding:5px 2px;"><div style="font-size:10px;color:#26a69a;">S1</div><div style="font-size:13px;font-weight:700;color:#fff;">{s1:.2f}</div></div>'
             f'<div style="background:#13261d;border-radius:6px;padding:5px 2px;"><div style="font-size:10px;color:#26a69a;">S2</div><div style="font-size:13px;font-weight:700;color:#fff;">{s2:.2f}</div></div>'
             f'<div style="background:#13261d;border-radius:6px;padding:5px 2px;"><div style="font-size:10px;color:#26a69a;">S3</div><div style="font-size:13px;font-weight:700;color:#fff;">{s3:.2f}</div></div>'
@@ -315,22 +315,28 @@ with tab1:
         )
         st.markdown(box_html, unsafe_allow_html=True)
 
-
     live_dynamic_sr()
 
     import streamlit.components.v1 as components
     tv_map = {
         "^NSEI": "BSE:SENSEX",
-        "^NSEBANK": "BSE:BANKEX",
+        "^NSEBANK": "BSE:BANKBEES",
+        "^BSESN": "BSE:SENSEX",
         "BTC-USD": "BINANCE:BTCUSDT",
         "GC=F": "OANDA:XAUUSD",
+        "BAJAJ-AUTO.NS": "BSE:BAJAJ_AUTO",
+        "M&M.NS": "BSE:M_M",
     }
     if symbol in tv_map:
-        tv_sym = tv_map[symbol]
+        tv_syn = tv_map[symbol]
     elif symbol.endswith(".NS"):
-        tv_sym = "BSE:" + symbol.replace(".NS", "")
+        tv_syn = "BSE:" + symbol.replace(".NS", "").replace("-", "_").replace("&", "_")
+    elif symbol.endswith(".BO"):
+        tv_syn = "BSE:" + symbol.replace(".BO", "").replace("-", "_").replace("&", "_")
     else:
-        tv_sym = symbol
+        tv_syn = symbol
+
+
     tf_map = {"5m": "5", "15m": "15", "30m": "30", "1h": "60", "1d": "D"}
     tv_tf = tf_map.get(interval, "15")
     tv_html = f"""
