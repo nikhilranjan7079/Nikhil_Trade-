@@ -173,75 +173,104 @@ summary_text = (
 tab1, tab2 = st.tabs(["Live Chart, S&R & Setup", "AI Trade Analysis"])
 
 with tab1:
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Live Price", f"{price:.2f}")
-    c2.metric("Signal", signal.split(" ")[0])
-    c3.metric("Support", f"{support:.2f}")
-    c4.metric("Resistance", f"{resistance:.2f}")
+    @st.fragment(run_every=60)
+    def live_dynamic_sr():
+        from datetime import datetime, timezone, timedelta
+        if hasattr(fetch_data, "clear"):
+            fetch_data.clear()
+        ldf = fetch_data(symbol, period, interval)
+        if ldf.empty or len(ldf) < 10:
+            return
+        ldf = add_indicators(ldf)
+        last = ldf.iloc[-1]
+        cur_p = float(last["Close"])
+        e9, e21 = float(last["EMA9"]), float(last["EMA21"])
+        r_val = float(last["RSI"]) if not np.isnan(last["RSI"]) else 50.0
+        cur_atr = float(last["ATR"]) if not np.isnan(last["ATR"]) else cur_p * 0.005
+        sig = "BUY" if (e9 > e21 and 45 <= r_val <= 70) else ("SELL" if (e9 < e21 and 30 <= r_val <= 55) else "WAIT")
+        gap = max(cur_atr * 0.5, cur_p * 0.0015)
 
-    fig = go.Figure()
-    fig.add_trace(go.Candlestick(
-        x=df.index, open=df["Open"], high=df["High"], low=df["Low"], close=df["Close"], name="Price"
-    ))
-    fig.add_trace(go.Scatter(x=df.index, y=df["EMA9"], name="EMA 9", line=dict(color="cyan", width=1.5)))
-    fig.add_trace(go.Scatter(x=df.index, y=df["EMA21"], name="EMA 21", line=dict(color="orange", width=1.5)))
-    fig.add_hline(y=support, line_dash="dash", line_color="lime", annotation_text="Support")
-    fig.add_hline(y=resistance, line_dash="dash", line_color="red", annotation_text="Resistance")
-    fig.update_layout(
-        template="plotly_dark",
-        xaxis_rangeslider_visible=False,
-        height=460,
-        margin=dict(l=10, r=10, t=30, b=10),
-    )
-    chart_mode = st.radio(
-        "Chart Mode",
-        ["TradingView (Tools & Indicators)", "Basic Chart (S&R)"],
-        horizontal=True,
-    )
-    if chart_mode == "TradingView (Tools & Indicators)":
-        import streamlit.components.v1 as components
-        tv_map = {
-            "^NSEI": "BSE:SENSEX",
-            "^NSEBANK": "BSE:BANKEX",
-            "BTC-USD": "BINANCE:BTCUSDT",
-            "GC=F": "OANDA:XAUUSD",
-        }
-        if symbol in tv_map:
-            tv_sym = tv_map[symbol]
-        elif symbol.endswith(".NS"):
-            tv_sym = "BSE:" + symbol.replace(".NS", "")
-        else:
-            tv_sym = symbol
-        tf_map = {"5m": "5", "15m": "15", "30m": "30", "1h": "60", "1d": "D"}
-        tv_tf = tf_map.get(interval, "15")
-        tv_html = f"""
-        <style>html, body {{ margin: 0; padding: 0; width: 100%; height: 100%; background: #131722; }}</style>
-        <div class="tradingview-widget-container" style="width:100%;height:620px;">
-          <div class="tradingview-widget-container__widget" style="width:100%;height:620px;"></div>
-          <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
-          {{
-            "width": "100%",
-            "height": 620,
-            "symbol": "{tv_sym}",
-            "interval": "{tv_tf}",
-            "timezone": "Asia/Kolkata",
-            "theme": "dark",
-            "style": "1",
-            "locale": "en",
-            "allow_symbol_change": true,
-            "hide_side_toolbar": false,
-            "hide_top_toolbar": false,
-            "withdateranges": true,
-            "studies": ["STD;EMA"],
-            "support_host": "https://www.tradingview.com"
-          }}
-          </script>
-        </div>
-        """
-        components.html(tv_html, height=640)
+        highs, lows = ldf["High"].values, ldf["Low"].values
+        sw_highs, sw_lows = [], []
+        for i in range(2, len(ldf) - 2):
+            if highs[i] == np.max(highs[i-2:i+3]):
+                sw_highs.append(float(highs[i]))
+            if lows[i] == np.min(lows[i-2:i+3]):
+                sw_lows.append(float(lows[i]))
 
+        def pick_levels(cands, is_res):
+            pts = sorted([x for x in cands if (x > cur_p if is_res else x < cur_p)], reverse=not is_res)
+            picked = []
+            for p in pts:
+                if all(abs(p - x) >= gap for x in picked):
+                    picked.append(p)
+                if len(picked) == 3:
+                    break
+            while len(picked) < 3:
+                base = picked[-1] if picked else cur_p
+                picked.append(base + (cur_atr * 1.5 if is_res else -cur_atr * 1.5))
+            return picked
+
+        r1, r2, r3 = pick_levels(sw_highs, True)
+        s1, s2, s3 = pick_levels(sw_lows, False)
+        ist_now = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%I:%M:%S %p IST")
+
+        st.caption(f"Live Auto-Refresh (har 60s) | Updated: {ist_now}")
+        m1, m2 = st.columns(2)
+        m1.metric("Live Price", f"{cur_p:.2f}")
+        m2.metric("Signal", sig)
+        rc1, rc2, rc3 = st.columns(3)
+        rc1.metric("R1", f"{r1:.2f}")
+        rc2.metric("R2", f"{r2:.2f}")
+        rc3.metric("R3", f"{r3:.2f}")
+        sc1, sc2, sc3 = st.columns(3)
+        sc1.metric("S1", f"{s1:.2f}")
+        sc2.metric("S2", f"{s2:.2f}")
+        sc3.metric("S3", f"{s3:.2f}")
+
+    live_dynamic_sr()
+
+    import streamlit.components.v1 as components
+    tv_map = {
+        "^NSEI": "BSE:SENSEX",
+        "^NSEBANK": "BSE:BANKEX",
+        "BTC-USD": "BINANCE:BTCUSDT",
+        "GC=F": "OANDA:XAUUSD",
+    }
+    if symbol in tv_map:
+        tv_sym = tv_map[symbol]
+    elif symbol.endswith(".NS"):
+        tv_sym = "BSE:" + symbol.replace(".NS", "")
     else:
-        st.plotly_chart(fig)
+        tv_sym = symbol
+    tf_map = {"5m": "5", "15m": "15", "30m": "30", "1h": "60", "1d": "D"}
+    tv_tf = tf_map.get(interval, "15")
+    tv_html = f"""
+    <style>html, body {{ margin: 0; padding: 0; width: 100%; height: 100%; background: #131722; }}</style>
+    <div class="tradingview-widget-container" style="width:100%;height:620px;">
+      <div class="tradingview-widget-container__widget" style="width:100%;height:620px;"></div>
+      <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
+      {{
+        "width": "100%",
+        "height": 620,
+        "symbol": "{tv_sym}",
+        "interval": "{tv_tf}",
+        "timezone": "Asia/Kolkata",
+        "theme": "dark",
+        "style": "1",
+        "locale": "en",
+        "allow_symbol_change": true,
+        "hide_side_toolbar": false,
+        "hide_top_toolbar": false,
+        "withdateranges": true,
+        "studies": ["STD;EMA"],
+        "support_host": "https://www.tradingview.com"
+      }}
+      </script>
+    </div>
+    """
+    components.html(tv_html, height=640)
+
 
 
     st.subheader("Trade Setup Summary")
