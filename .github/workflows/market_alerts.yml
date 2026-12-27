@@ -1,0 +1,51 @@
+name: Nikhil Free Per-Minute Telegram Bot
+
+on:
+  schedule:
+    # Session 1: 9:10 AM IST = 3:40 AM UTC (Mon-Fri)
+    - cron: "40 3 * * 1-5"
+    # Session 2: 12:30 PM IST = 7:00 AM UTC (Mon-Fri)
+    - cron: "0 7 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      session_end:
+        description: "Stop time in IST (HH:MM)"
+        default: "15:32"
+      alert_mode:
+        description: "EVERY_MINUTE or SHIFT_ONLY"
+        default: "EVERY_MINUTE"
+
+jobs:
+  run-market-bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 220
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install yfinance pandas numpy requests google-genai tzdata
+
+      - name: Run Per-Minute Free Market Bot
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SYMBOL: "^NSEI"
+          SPOT_JUMP_LIMIT: "25"
+          VIX_JUMP_LIMIT: "0.35"
+          COOLDOWN_MINUTES: "15"
+        run: |
+          if [ "${{ github.event.schedule }}" = "40 3 * * 1-5" ]; then
+            export SESSION_END_HHMM="12:30"
+            export ALERT_MODE="EVERY_MINUTE"
+          else
+            export SESSION_END_HHMM="${{ github.event.inputs.session_end || '15:32' }}"
+            export ALERT_MODE="${{ github.event.inputs.alert_mode || 'EVERY_MINUTE' }}"
+          fi
+          python worker.py
