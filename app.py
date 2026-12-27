@@ -67,7 +67,8 @@ def ask_gemini(prompt: str):
         return "GEMINI_API_KEY Streamlit Secrets mein set nahi hai."
     try:
         from google import genai
-        client = genai.Client(api_key=GEMINI_API_KEY)
+        client = genai.Client(vertexai=GEMINI_API_KEY.startswith("AQ."), api_key=GEMINI_API_KEY)
+
         last_err = ""
         for model_name in ["gemini-2.5-flash", "gemini-2.0-flash"]:
             try:
