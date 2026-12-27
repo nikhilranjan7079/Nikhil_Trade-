@@ -173,6 +173,8 @@ summary_text = (
 tab1, tab2 = st.tabs(["Live Chart, S&R & Setup", "AI Trade Analysis"])
 
 with tab1:
+    risk_rs = st.sidebar.number_input("Max Risk / Trade (₹)", min_value=100, value=1000, step=100)
+
     @st.fragment(run_every=15)
     def live_dynamic_sr():
         from datetime import datetime, timezone, timedelta
@@ -234,19 +236,52 @@ with tab1:
         vol_sum = float(ldf["Volume"].sum()) if "Volume" in ldf else 0.0
         if vol_sum > 0:
             vwap_val = float((ldf["Close"] * ldf["Volume"]).sum() / vol_sum)
-            vwap_txt = f"{vwap_val:.1f} ({'Above' if cur_p > vwap_val else 'Below'})"
+            vwap_txt = f"{vwap_val:.1f} ({'↑' if cur_p > vwap_val else '↓'})"
             avg_vol = float(ldf["Volume"].tail(20).mean())
             cur_vol = float(last["Volume"])
             vol_txt = "HIGH 🔥" if (avg_vol > 0 and cur_vol > avg_vol * 1.5) else "Normal"
         else:
-            vwap_txt, vol_txt = "Index N/A", "Index N/A"
+            vwap_txt, vol_txt = "N/A", "N/A"
 
         # India VIX
         try:
             vdf = yf.download("^INDIAVIX", period="2d", interval="1d", progress=False)
+            if isinstance(vdf.columns, pd.MultiIndex):
+                vdf.columns = vdf.columns.get_level_values(0)
             vix_txt = f"{float(vdf['Close'].iloc[-1]):.2f}" if not vdf.empty else "N/A"
         except Exception:
             vix_txt = "N/A"
+
+        # PDH / PDL (Previous Day High & Low)
+        try:
+            ddf = yf.download(symbol, period="5d", interval="1d", progress=False)
+            if isinstance(ddf.columns, pd.MultiIndex):
+                ddf.columns = ddf.columns.get_level_values(0)
+            if len(ddf) >= 2:
+                pdh_txt = f"{float(ddf['High'].iloc[-2]):.1f}"
+                pdl_txt = f"{float(ddf['Low'].iloc[-2]):.1f}"
+            else:
+                pdh_txt, pdl_txt = "N/A", "N/A"
+        except Exception:
+            pdh_txt, pdl_txt = "N/A", "N/A"
+
+        # 1H Multi-Timeframe Trend
+        try:
+            hdf = yf.download(symbol, period="10d", interval="1h", progress=False)
+            if isinstance(hdf.columns, pd.MultiIndex):
+                hdf.columns = hdf.columns.get_level_values(0)
+            if len(hdf) >= 21:
+                h_e9 = float(hdf["Close"].ewm(span=9).mean().iloc[-1])
+                h_e21 = float(hdf["Close"].ewm(span=21).mean().iloc[-1])
+                mtf_txt = "BULL 🟢" if h_e9 > h_e21 else "BEAR 🔴"
+            else:
+                mtf_txt = "N/A"
+        except Exception:
+            mtf_txt = "N/A"
+
+        # Position Size / Qty Calculator
+        sl_dist = max(cur_atr * 1.5, cur_p * 0.002)
+        qty = max(1, int(risk_rs / sl_dist))
 
         ist_now = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%I:%M:%S %p")
         sig_col = "#00c853" if sig == "BUY" else ("#ff5252" if sig == "SELL" else "#ffb300")
@@ -258,8 +293,14 @@ with tab1:
             f'<span style="font-size:11px;color:#8b949e;">15s | {ist_now}</span>'
             '</div>'
             f'<div style="font-size:12px;font-weight:600;color:{sr_col};margin-bottom:6px;">{sr_status}</div>'
-            '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin-bottom:6px;font-size:11px;background:#0d1117;padding:5px;border-radius:6px;color:#c9d1d9;">'
-            f'<div><b>VIX:</b> {vix_txt}</div><div><b>VWAP:</b> {vwap_txt}</div><div><b>Vol:</b> {vol_txt}</div>'
+            '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin-bottom:5px;font-size:11px;background:#0d1117;padding:5px;border-radius:6px;color:#c9d1d9;">'
+            f'<div><b>VIX:</b> {vix_txt}</div><div><b>1H:</b> {mtf_txt}</div><div><b>Vol:</b> {vol_txt}</div>'
+            '</div>'
+            '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin-bottom:5px;font-size:11px;background:#0d1117;padding:5px;border-radius:6px;color:#c9d1d9;">'
+            f'<div><b>PDH:</b> {pdh_txt}</div><div><b>PDL:</b> {pdl_txt}</div><div><b>VWAP:</b> {vwap_txt}</div>'
+            '</div>'
+            '<div style="display:flex;justify-content:space-between;font-size:11px;background:#1c2128;padding:5px 8px;border-radius:6px;margin-bottom:6px;color:#e6edf3;">'
+            f'<span><b>Qty (₹{risk_rs} risk):</b> {qty}</span><span><b>SL:</b> {sl_dist:.1f} pts</span>'
             '</div>'
             '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin-bottom:6px;">'
             f'<div style="background:#261619;border-radius:6px;padding:5px 2px;"><div style="font-size:10px;color:#ff6b6b;">R1</div><div style="font-size:13px;font-weight:700;color:#fff;">{r1:.2f}</div></div>'
