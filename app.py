@@ -215,11 +215,13 @@ with tab1:
         tf_map = {"5m": "5", "15m": "15", "30m": "30", "1h": "60", "1d": "D"}
         tv_tf = tf_map.get(interval, "15")
         tv_html = f"""
-        <div class="tradingview-widget-container" style="height:560px;width:100%;">
-          <div class="tradingview-widget-container__widget" style="height:560px;width:100%;"></div>
+        <style>html, body {{ margin: 0; padding: 0; width: 100%; height: 100%; background: #131722; }}</style>
+        <div class="tradingview-widget-container" style="width:100%;height:620px;">
+          <div class="tradingview-widget-container__widget" style="width:100%;height:620px;"></div>
           <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
           {{
-            "autosize": true,
+            "width": "100%",
+            "height": 620,
             "symbol": "{tv_sym}",
             "interval": "{tv_tf}",
             "timezone": "Asia/Kolkata",
@@ -230,13 +232,14 @@ with tab1:
             "hide_side_toolbar": false,
             "hide_top_toolbar": false,
             "withdateranges": true,
-            "studies": ["STD;EMA", "STD;RSI"],
+            "studies": ["STD;EMA"],
             "support_host": "https://www.tradingview.com"
           }}
           </script>
         </div>
         """
-        components.html(tv_html, height=580)
+        components.html(tv_html, height=640)
+
     else:
         st.plotly_chart(fig)
 
