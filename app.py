@@ -215,18 +215,26 @@ with tab1:
         s1, s2, s3 = pick_levels(sw_lows, False)
         ist_now = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%I:%M:%S %p IST")
 
-        st.caption(f"Live Auto-Refresh (har 60s) | Updated: {ist_now}")
-        m1, m2 = st.columns(2)
-        m1.metric("Live Price", f"{cur_p:.2f}")
-        m2.metric("Signal", sig)
-        rc1, rc2, rc3 = st.columns(3)
-        rc1.metric("R1", f"{r1:.2f}")
-        rc2.metric("R2", f"{r2:.2f}")
-        rc3.metric("R3", f"{r3:.2f}")
-        sc1, sc2, sc3 = st.columns(3)
-        sc1.metric("S1", f"{s1:.2f}")
-        sc2.metric("S2", f"{s2:.2f}")
-        sc3.metric("S3", f"{s3:.2f}")
+        sig_col = "#00c853" if sig == "BUY" else ("#ff5252" if sig == "SELL" else "#ffb300")
+        box_html = (
+            '<div style="background:#161b22;border:1px solid #2d333b;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-family:sans-serif;">'
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">'
+            f'<div><span style="font-size:18px;font-weight:700;color:#fff;">{cur_p:.2f}</span>'
+            f'<span style="background:{sig_col};color:#000;font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;margin-left:6px;">{sig}</span></div>'
+            f'<span style="font-size:11px;color:#8b949e;">60s | {ist_now}</span>'
+            '</div>'
+            '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin-bottom:6px;">'
+            f'<div style="background:#261619;border-radius:6px;padding:5px 2px;"><div style="font-size:10px;color:#ff6b6b;">R1</div><div style="font-size:13px;font-weight:700;color:#fff;">{r1:.2f}</div></div>'
+            f'<div style="background:#261619;border-radius:6px;padding:5px 2px;"><div style="font-size:10px;color:#ff6b6b;">R2</div><div style="font-size:13px;font-weight:700;color:#fff;">{r2:.2f}</div></div>'
+            f'<div style="background:#261619;border-radius:6px;padding:5px 2px;"><div style="font-size:10px;color:#ff6b6b;">R3</div><div style="font-size:13px;font-weight:700;color:#fff;">{r3:.2f}</div></div>'
+            '</div>'
+            '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;">'
+            f'<div style="background:#13261d;border-radius:6px;padding:5px 2px;"><div style="font-size:10px;color:#26a69a;">S1</div><div style="font-size:13px;font-weight:700;color:#fff;">{s1:.2f}</div></div>'
+            f'<div style="background:#13261d;border-radius:6px;padding:5px 2px;"><div style="font-size:10px;color:#26a69a;">S2</div><div style="font-size:13px;font-weight:700;color:#fff;">{s2:.2f}</div></div>'
+            f'<div style="background:#13261d;border-radius:6px;padding:5px 2px;"><div style="font-size:10px;color:#26a69a;">S3</div><div style="font-size:13px;font-weight:700;color:#fff;">{s3:.2f}</div></div>'
+            '</div></div>'
+        )
+        st.markdown(box_html, unsafe_allow_html=True)
 
     live_dynamic_sr()
 
