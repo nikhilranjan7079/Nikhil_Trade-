@@ -71,8 +71,18 @@ def ask_gemini(prompt: str):
     try:
         import requests
         headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+        models_resp = requests.get("https://api.groq.com/openai/v1/models", headers=headers, timeout=15)
+        if models_resp.status_code != 200:
+            return f"Groq Models Error {models_resp.status_code}: {models_resp.text}"
+        all_models = [
+            m["id"] for m in models_resp.json().get("data", [])
+            if m.get("active", True) and "id" in m
+        ]
+        skip = ("whisper", "guard", "tts", "orpheus", "playai", "embed", "rerank", "audio", "speech", "moderation")
+        chat_models = [m for m in all_models if not any(s in m.lower() for s in skip)]
+        chat_models.sort(key=lambda m: (0 if any(k in m.lower() for k in ("llama", "qwen", "gpt", "gemma", "deepseek")) else 1, m))
         last_err = ""
-        for model_name in ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]:
+        for model_name in chat_models[:8]:
             r = requests.post(
                 "https://api.groq.com/openai/v1/chat/completions",
                 headers=headers,
@@ -81,10 +91,11 @@ def ask_gemini(prompt: str):
             )
             if r.status_code == 200:
                 return r.json()["choices"][0]["message"]["content"]
-            last_err = f"{r.status_code}: {r.text}"
-        return f"AI Error: {last_err}"
+            last_err = f"{model_name} ({r.status_code}): {r.text}"
+        return f"AI Error: {last_err} | Available: {chat_models[:8] or all_models[:8]}"
     except Exception as e:
         return f"AI Library Error: {e}"
+
 
 
 st.title("📈 Nikhil AI Trade Pro")
