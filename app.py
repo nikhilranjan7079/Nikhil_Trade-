@@ -173,9 +173,10 @@ summary_text = (
 tab1, tab2 = st.tabs(["Live Chart, S&R & Setup", "AI Trade Analysis"])
 
 with tab1:
-    @st.fragment(run_every=60)
+    @st.fragment(run_every=15)
     def live_dynamic_sr():
         from datetime import datetime, timezone, timedelta
+        import yfinance as yf
         if hasattr(fetch_data, "clear"):
             fetch_data.clear()
         ldf = fetch_data(symbol, period, interval)
@@ -213,15 +214,52 @@ with tab1:
 
         r1, r2, r3 = pick_levels(sw_highs, True)
         s1, s2, s3 = pick_levels(sw_lows, False)
-        ist_now = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%I:%M:%S %p IST")
 
+        # Live S/R Weakness Detector (last 15 candles)
+        rec = ldf.tail(15)
+        s1_hits = int((rec["Low"] <= s1 * 1.0015).sum())
+        r1_hits = int((rec["High"] >= r1 * 0.9985).sum())
+        if cur_p <= s1 * 1.002 and (s1_hits >= 2 or r_val < 40):
+            sr_status, sr_col = f"⚠️ S1 Weakening ({s1_hits}x tested)", "#ff5252"
+        elif cur_p >= r1 * 0.998 and (r1_hits >= 2 or r_val > 60):
+            sr_status, sr_col = f"🔥 R1 Weakening ({r1_hits}x tested)", "#00c853"
+        elif cur_p <= s1 * 1.003:
+            sr_status, sr_col = "🟡 Price Near S1 Support", "#ffb300"
+        elif cur_p >= r1 * 0.997:
+            sr_status, sr_col = "🟡 Price Near R1 Resistance", "#ffb300"
+        else:
+            sr_status, sr_col = "✅ S/R Levels Holding", "#8b949e"
+
+        # VWAP & Volume Spike
+        vol_sum = float(ldf["Volume"].sum()) if "Volume" in ldf else 0.0
+        if vol_sum > 0:
+            vwap_val = float((ldf["Close"] * ldf["Volume"]).sum() / vol_sum)
+            vwap_txt = f"{vwap_val:.1f} ({'Above' if cur_p > vwap_val else 'Below'})"
+            avg_vol = float(ldf["Volume"].tail(20).mean())
+            cur_vol = float(last["Volume"])
+            vol_txt = "HIGH 🔥" if (avg_vol > 0 and cur_vol > avg_vol * 1.5) else "Normal"
+        else:
+            vwap_txt, vol_txt = "Index N/A", "Index N/A"
+
+        # India VIX
+        try:
+            vdf = yf.download("^INDIAVIX", period="2d", interval="1d", progress=False)
+            vix_txt = f"{float(vdf['Close'].iloc[-1]):.2f}" if not vdf.empty else "N/A"
+        except Exception:
+            vix_txt = "N/A"
+
+        ist_now = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%I:%M:%S %p")
         sig_col = "#00c853" if sig == "BUY" else ("#ff5252" if sig == "SELL" else "#ffb300")
         box_html = (
             '<div style="background:#161b22;border:1px solid #2d333b;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-family:sans-serif;">'
-            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">'
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">'
             f'<div><span style="font-size:18px;font-weight:700;color:#fff;">{cur_p:.2f}</span>'
             f'<span style="background:{sig_col};color:#000;font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;margin-left:6px;">{sig}</span></div>'
-            f'<span style="font-size:11px;color:#8b949e;">60s | {ist_now}</span>'
+            f'<span style="font-size:11px;color:#8b949e;">15s | {ist_now}</span>'
+            '</div>'
+            f'<div style="font-size:12px;font-weight:600;color:{sr_col};margin-bottom:6px;">{sr_status}</div>'
+            '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin-bottom:6px;font-size:11px;background:#0d1117;padding:5px;border-radius:6px;color:#c9d1d9;">'
+            f'<div><b>VIX:</b> {vix_txt}</div><div><b>VWAP:</b> {vwap_txt}</div><div><b>Vol:</b> {vol_txt}</div>'
             '</div>'
             '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin-bottom:6px;">'
             f'<div style="background:#261619;border-radius:6px;padding:5px 2px;"><div style="font-size:10px;color:#ff6b6b;">R1</div><div style="font-size:13px;font-weight:700;color:#fff;">{r1:.2f}</div></div>'
@@ -235,6 +273,7 @@ with tab1:
             '</div></div>'
         )
         st.markdown(box_html, unsafe_allow_html=True)
+
 
     live_dynamic_sr()
 
