@@ -64,22 +64,28 @@ def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
 
 def ask_gemini(prompt: str):
     if not GEMINI_API_KEY:
-        return "GEMINI_API_KEY Streamlit Secrets mein set nahi hai."
+        return "API Key Streamlit Secrets mein set nahi hai."
+    key = GEMINI_API_KEY.strip()
+    if key.startswith("Gsk_"):
+        key = "g" + key[1:]
     try:
-        from google import genai
-        client = genai.Client(vertexai=GEMINI_API_KEY.startswith("AQ."), api_key=GEMINI_API_KEY)
-
+        import requests
+        headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
         last_err = ""
-        for model_name in ["gemini-2.5-flash", "gemini-2.0-flash"]:
-            try:
-                resp = client.models.generate_content(model=model_name, contents=prompt)
-                if resp and getattr(resp, "text", None):
-                    return resp.text
-            except Exception as e:
-                last_err = str(e)
-        return f"Gemini Error: {last_err}"
+        for model_name in ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]:
+            r = requests.post(
+                "https://api.groq.com/openai/v1/chat/completions",
+                headers=headers,
+                json={"model": model_name, "messages": [{"role": "user", "content": prompt}]},
+                timeout=30,
+            )
+            if r.status_code == 200:
+                return r.json()["choices"][0]["message"]["content"]
+            last_err = f"{r.status_code}: {r.text}"
+        return f"AI Error: {last_err}"
     except Exception as e:
-        return f"Gemini Library Error: {e}"
+        return f"AI Library Error: {e}"
+
 
 st.title("📈 Nikhil AI Trade Pro")
 st.caption("Live Market Chart, Support/Resistance, AI Setup & Telegram Alerts")
