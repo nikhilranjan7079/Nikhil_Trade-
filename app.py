@@ -45,7 +45,21 @@ LOT_SIZE = {
     "^BSESN": 20,
 }
 STEPS = {"^NSEI": 50, "^NSEBANK": 100, "NIFTY_FIN_SERVICE.NS": 50, "NIFTY_MID_SELECT.NS": 25, "^BSESN": 100}
-TV_MAP = {"^NSEI": "NSE:NIFTY", "^NSEBANK": "NSE:BANKNIFTY", "^BSESN": "BSE:SENSEX"}
+TV_MAP = {
+    "^NSEI": "NSE:NIFTY",
+    "^NSEBANK": "NSE:BANKNIFTY",
+    "^BSESN": "BSE:SENSEX",
+    "USDINR=X": "FX_IDC:USDINR",
+    "GBPINR=X": "FX_IDC:GBPINR",
+    "EURINR=X": "FX_IDC:EURINR",
+    "GC=F": "COMEX:GC1!",
+    "SI=F": "COMEX:SI1!",
+    "CL=F": "NYMEX:CL1!",
+    "BZ=F": "TVC:UKOIL",
+    "NG=F": "NYMEX:NG1!",
+    "BTC-USD": "BINANCE:BTCUSDT",
+    "ETH-USD": "BINANCE:ETHUSDT",
+}
 UP_IDX = {
     "NIFTY 50": ("NSE_INDEX|Nifty 50", "current_week", 50, "^NSEI"),
     "BANKNIFTY": ("NSE_INDEX|Nifty Bank", "current_month", 100, "^NSEBANK"),
@@ -67,18 +81,29 @@ FOLDERS = {
         "JSWSTEEL": "JSWSTEEL.NS", "HINDALCO": "HINDALCO.NS", "TRENT": "TRENT.NS",
         "BEL": "BEL.NS", "HAL": "HAL.NS", "TMPV": "TMPV.NS", "Custom (.NS/.BO)": "",
     },
+    "Indian Forex": {
+        "USD/INR": "USDINR=X", "GBP/INR": "GBPINR=X", "EUR/INR": "EURINR=X",
+        "JPY/INR": "JPYINR=X", "Custom INR FX": "",
+    },
     "Forex": {
-        "EUR/USD": "EURUSD=X", "GBP/USD": "GBPUSD=X", "USD/JPY": "USDJPY=X", "USD/INR": "USDINR=X",
-        "AUD/USD": "AUDUSD=X", "USD/CAD": "USDCAD=X", "GBP/INR": "GBPINR=X", "EUR/INR": "EURINR=X", "Custom": "",
+        "EUR/USD": "EURUSD=X", "GBP/USD": "GBPUSD=X", "USD/JPY": "USDJPY=X",
+        "AUD/USD": "AUDUSD=X", "USD/CAD": "USDCAD=X", "Custom": "",
     },
     "Crypto": {
         "BTC/USD": "BTC-USD", "ETH/USD": "ETH-USD", "SOL/USD": "SOL-USD", "BNB/USD": "BNB-USD",
         "XRP/USD": "XRP-USD", "DOGE/USD": "DOGE-USD", "ADA/USD": "ADA-USD", "Custom": "",
     },
     "Oil / Gas / Metals": {
-        "WTI Crude Oil": "CL=F", "Brent Crude": "BZ=F", "Natural Gas": "NG=F",
-        "Gold": "GC=F", "Silver": "SI=F", "Copper": "HG=F", "Custom": "",
+        "Gold": "GC=F", "Silver": "SI=F", "WTI Crude Oil": "CL=F",
+        "Brent Crude": "BZ=F", "Natural Gas": "NG=F", "Copper": "HG=F", "Custom": "",
     },
+}
+FOLDER_META = {
+    "India": ("🇮🇳 India", "NSE/BSE Indices & Stocks"),
+    "Indian Forex": ("💱 INR FX", "USD/INR, GBP/INR, EUR/INR"),
+    "Forex": ("🌍 Global FX", "Major Currency Pairs"),
+    "Crypto": ("🪙 Crypto", "24/7 Spot Pairs"),
+    "Oil / Gas / Metals": ("🛢️ Oil/Gold", "Crude, Gas, Gold & Silver"),
 }
 SETUP_TAGS = ["Support S/R", "Resistance S/R", "Pivot Level", "Fib 0.618", "Fib 0.500", "Breakout", "Candle"]
 
@@ -350,10 +375,10 @@ div.stDownloadButton > button {{
   background: #131b2b !important;
   border: 1px solid #26334d !important;
   color: #e2e8f0 !important;
-  font-size: 12.5px !important;
+  font-size: 12px !important;
   font-weight: 700 !important;
-  min-height: 40px !important;
-  padding: 6px 8px !important;
+  min-height: 38px !important;
+  padding: 6px 6px !important;
   white-space: nowrap !important;
   transition: transform 0.08s ease, border-color 0.15s ease !important;
 }}
@@ -567,7 +592,7 @@ def fp(v, sym):
         return "N/A"
     if sym in ("EURUSD=X", "GBPUSD=X", "AUDUSD=X", "USDCAD=X", "XRP-USD", "DOGE-USD", "ADA-USD"):
         return f"{v:.4f}"
-    if sym in ("USDJPY=X", "USDINR=X", "GBPINR=X", "EURINR=X"):
+    if sym in ("USDJPY=X", "USDINR=X", "GBPINR=X", "EURINR=X", "JPYINR=X"):
         return f"{v:.3f}"
     return f"{v:.2f}"
 
@@ -838,12 +863,12 @@ def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
     tv_s = TV_MAP.get(symbol, ("NSE:" + symbol.replace(".NS", "") if symbol.endswith(".NS") else ""))
     tv_lnk = f'<a href="https://www.tradingview.com/chart/?symbol={tv_s}" target="_blank">Chart ↗</a>' if tv_s else '<a href="https://www.tradingview.com/chart/" target="_blank">TV ↗</a>'
     dot = '<span class="pulse"></span>' if ref_sec else ""
-    if folder == "India":
+    if folder in ("India", "Indian Forex"):
         mkt_badge = '<span class="mkt-live">LIVE</span>' if is_india_market_open() else '<span class="mkt-off">CLOSED</span>'
     else:
         mkt_badge = '<span class="mkt-live">24H</span>'
 
-    st.markdown(f'<div class="bar"><span>{dot}<b>{pick}</b> · {exec_tf} · {now_s}{mkt_badge}</span>{tv_lnk}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="bar"><span>{dot}<b>{folder} · {pick}</b> · {exec_tf} · {now_s}{mkt_badge}</span>{tv_lnk}</div>', unsafe_allow_html=True)
 
     chg_clr = "#00d09c" if cur["chg"] >= 0 else "#ff7b5f"
     st.markdown(
@@ -889,10 +914,21 @@ def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
     )
 
 def render_terminal():
+    # Separate market-class quick pills (India, Indian FX, Global FX, Crypto, Oil/Gold)
+    cat_keys = list(FOLDERS.keys())
+    p_cols = st.columns(len(cat_keys))
+    for i, fk in enumerate(cat_keys):
+        with p_cols[i]:
+            lbl = FOLDER_META[fk][0]
+            if st.button(lbl, type="primary" if st.session_state["sel_folder"] == fk else "secondary", key=f"cat_{fk}"):
+                st.session_state["sel_folder"] = fk
+                st.session_state["sel_pick"] = list(FOLDERS[fk].keys())[0]
+                safe_rerun_app()
+
     r1a, r1b = st.columns(2)
     with r1a:
         st.markdown('<span class="row-2"></span>', unsafe_allow_html=True)
-        folder = st.selectbox("Folder", list(FOLDERS.keys()), key="sel_folder", label_visibility="collapsed")
+        folder = st.selectbox("Folder", cat_keys, key="sel_folder", label_visibility="collapsed")
     assets = list(FOLDERS[folder].keys())
     if st.session_state["sel_pick"] not in assets:
         st.session_state["sel_pick"] = assets[0]
@@ -901,7 +937,7 @@ def render_terminal():
 
     symbol = FOLDERS[folder][pick]
     if not symbol:
-        hint = "INFY.NS" if folder == "India" else ("NZDUSD=X" if folder == "Forex" else ("LINK-USD" if folder == "Crypto" else "HO=F"))
+        hint = "INFY.NS" if folder == "India" else ("USDINR=X" if folder == "Indian Forex" else ("NZDUSD=X" if folder == "Forex" else ("LINK-USD" if folder == "Crypto" else "GC=F")))
         symbol = st.text_input("Custom Ticker", value=hint, label_visibility="collapsed").strip().upper()
     if not symbol:
         st.stop()
