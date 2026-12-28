@@ -16,18 +16,19 @@ st.set_page_config(page_title="Nikhil Scalp Pro", page_icon="⚡", layout="wide"
 IST = timezone(timedelta(hours=5, minutes=30))
 HISTORY_FILE = "trades_history.json"
 TAX_RATE = 0.20
+WIPE_UPTO_DATE = "2026-12-28"
 
 DEFAULTS = {
-    "oi_cw": 0.0,
-    "oi_pw": 0.0,
-    "oi_pcr": 0.0,
-    "oi_src": "Manual",
-    "default_lots": 1,
     "page": "Terminal",
     "trades": [],
     "history_loaded": False,
     "gh_sha": None,
     "last_tick": time.time(),
+    "ref_sec": 15,
+    "sel_folder": "India",
+    "sel_pick": "NIFTY 50",
+    "sel_tf": "5m",
+    "sel_ref": "⚡ 15s",
 }
 for k, v in DEFAULTS.items():
     if k not in st.session_state:
@@ -95,33 +96,6 @@ GH_REPO = get_secret("GITHUB_REPO") or "nikhilranjan7079/Nikhil_Trade-"
 def gh_headers():
     return {"Authorization": f"Bearer {GH_TOKEN}", "Accept": "application/vnd.github+json"}
 
-def load_history(force=False):
-    if st.session_state["history_loaded"] and not force:
-        return
-    st.session_state["history_loaded"] = True
-    if not GH_TOKEN:
-        if os.path.exists(HISTORY_FILE):
-            try:
-                with open(HISTORY_FILE, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                if isinstance(data, list):
-                    st.session_state["trades"] = data
-            except Exception:
-                pass
-        return
-    try:
-        url = f"https://api.github.com/repos/{GH_REPO}/contents/{HISTORY_FILE}"
-        r = requests.get(url, headers=gh_headers(), timeout=10)
-        if r.status_code == 200:
-            payload = r.json()
-            st.session_state["gh_sha"] = payload.get("sha")
-            raw = base64.b64decode(payload.get("content", "")).decode("utf-8")
-            data = json.loads(raw)
-            if isinstance(data, list):
-                st.session_state["trades"] = data
-    except Exception:
-        pass
-
 def save_history():
     trades = st.session_state["trades"]
     try:
@@ -130,7 +104,7 @@ def save_history():
     except Exception:
         pass
     if not GH_TOKEN:
-        return False, "Local saved (GITHUB_TOKEN missing)"
+        return False
     try:
         url = f"https://api.github.com/repos/{GH_REPO}/contents/{HISTORY_FILE}"
         if not st.session_state.get("gh_sha"):
@@ -144,10 +118,43 @@ def save_history():
         r = requests.put(url, headers=gh_headers(), json=body, timeout=12)
         if r.status_code in (200, 201):
             st.session_state["gh_sha"] = (r.json().get("content") or {}).get("sha")
-            return True, "Saved to GitHub"
-        return False, f"GitHub {r.status_code}"
-    except Exception as e:
-        return False, str(e)
+            return True
+    except Exception:
+        pass
+    return False
+
+def load_history():
+    if st.session_state["history_loaded"]:
+        return
+    st.session_state["history_loaded"] = True
+    data = []
+    if GH_TOKEN:
+        try:
+            url = f"https://api.github.com/repos/{GH_REPO}/contents/{HISTORY_FILE}"
+            r = requests.get(url, headers=gh_headers(), timeout=10)
+            if r.status_code == 200:
+                payload = r.json()
+                st.session_state["gh_sha"] = payload.get("sha")
+                raw = base64.b64decode(payload.get("content", "")).decode("utf-8")
+                parsed = json.loads(raw)
+                if isinstance(parsed, list):
+                    data = parsed
+        except Exception:
+            pass
+    elif os.path.exists(HISTORY_FILE):
+        try:
+            with open(HISTORY_FILE, "r", encoding="utf-8") as f:
+                parsed = json.load(f)
+            if isinstance(parsed, list):
+                data = parsed
+        except Exception:
+            pass
+
+    # Auto-clean all old/today history up to 2026-12-28 for fresh start from tomorrow
+    cleaned = [t for t in data if str(t.get("date", "")) > WIPE_UPTO_DATE]
+    st.session_state["trades"] = cleaned
+    if len(cleaned) != len(data):
+        save_history()
 
 load_history()
 
@@ -272,29 +279,22 @@ def analyze_price_action(df, intra=True):
     pc = float(c.iloc[-2]) if len(c) >= 2 else p
     chg = ((p - pc) / pc * 100) if pc else 0.0
 
-    # Candle pattern on latest bar
     o1, h1, l1, c1 = float(o.iloc[-1]), float(h.iloc[-1]), float(l.iloc[-1]), float(c.iloc[-1])
     body = abs(c1 - o1)
     rng = max(h1 - l1, 1e-6)
     up_wick = h1 - max(o1, c1)
     dn_wick = min(o1, c1) - l1
     if c1 > o1 and dn_wick >= body * 1.3:
-        candle = "Bullish Hammer ↑"
-        c_bias = "BULL"
+        candle, c_bias = "Bullish Hammer ↑", "BULL"
     elif c1 < o1 and up_wick >= body * 1.3:
-        candle = "Bearish Shooting Star ↓"
-        c_bias = "BEAR"
+        candle, c_bias = "Bearish Shooting Star ↓", "BEAR"
     elif c1 > o1 and body / rng >= 0.55:
-        candle = "Strong Green ↑"
-        c_bias = "BULL"
+        candle, c_bias = "Strong Green ↑", "BULL"
     elif c1 < o1 and body / rng >= 0.55:
-        candle = "Strong Red ↓"
-        c_bias = "BEAR"
+        candle, c_bias = "Strong Red ↓", "BEAR"
     else:
-        candle = "Indecision / Doji"
-        c_bias = "NEUTRAL"
+        candle, c_bias = "Indecision / Doji", "NEUTRAL"
 
-    # Swing High/Low & Fibonacci (last 50 candles)
     win = df.tail(min(50, len(df)))
     sw_h = float(win["High"].max())
     sw_l = float(win["Low"].min())
@@ -382,25 +382,27 @@ def exit_trade(tid, cur_spot):
             save_history()
             break
 
-# Top Control Strip
-c1, c2, c3, c4, c5 = st.columns([1.2, 1.5, 0.8, 1.0, 0.55])
-folder = c1.selectbox("Folder", list(FOLDERS.keys()), label_visibility="collapsed")
-pick = c2.selectbox("Asset", list(FOLDERS[folder].keys()), label_visibility="collapsed")
-symbol = FOLDERS[folder][pick]
-if not symbol:
-    hint = "INFY.NS" if folder == "India" else ("NZDUSD=X" if folder == "Forex" else ("LINK-USD" if folder == "Crypto" else "HO=F"))
-    symbol = st.text_input("Custom Ticker", value=hint, label_visibility="collapsed").strip().upper()
-exec_tf = c3.selectbox("TF", ["1m", "5m", "15m", "1h", "1d"], index=1, label_visibility="collapsed")
-ref_opt = c4.selectbox("Auto", ["⚡ 15s", "⚡ 30s", "⚡ 60s", "Off"], index=0, label_visibility="collapsed")
-if c5.button("⟳", help="Instant Refresh"):
-    st.cache_data.clear()
-    st.session_state["last_tick"] = time.time()
-    st.rerun()
-ref_sec = {"⚡ 15s": 15, "⚡ 30s": 30, "⚡ 60s": 60, "Off": 0}[ref_opt]
-if not symbol:
-    st.stop()
-
 def render_terminal():
+    c1, c2, c3, c4, c5 = st.columns([1.2, 1.5, 0.8, 1.0, 0.55])
+    folder = c1.selectbox("Folder", list(FOLDERS.keys()), key="sel_folder", label_visibility="collapsed")
+    assets = list(FOLDERS[folder].keys())
+    if st.session_state["sel_pick"] not in assets:
+        st.session_state["sel_pick"] = assets[0]
+    pick = c2.selectbox("Asset", assets, key="sel_pick", label_visibility="collapsed")
+    symbol = FOLDERS[folder][pick]
+    if not symbol:
+        hint = "INFY.NS" if folder == "India" else ("NZDUSD=X" if folder == "Forex" else ("LINK-USD" if folder == "Crypto" else "HO=F"))
+        symbol = st.text_input("Custom Ticker", value=hint, label_visibility="collapsed").strip().upper()
+    exec_tf = c3.selectbox("TF", ["1m", "5m", "15m", "1h", "1d"], key="sel_tf", label_visibility="collapsed")
+    ref_opt = c4.selectbox("Auto", ["⚡ 15s", "⚡ 30s", "⚡ 60s", "Off"], key="sel_ref", label_visibility="collapsed")
+    st.session_state["ref_sec"] = {"⚡ 15s": 15, "⚡ 30s": 30, "⚡ 60s": 60, "Off": 0}[ref_opt]
+    if c5.button("⟳", help="Instant Refresh"):
+        st.cache_data.clear()
+        st.session_state["last_tick"] = time.time()
+        st.rerun()
+    if not symbol:
+        st.stop()
+
     df = fetch(symbol, "5d" if exec_tf in ("1m", "5m") else ("1mo" if exec_tf == "15m" else "6mo"), exec_tf)
     cur = analyze_price_action(df, exec_tf != "1d")
     if not cur:
@@ -434,7 +436,6 @@ def render_terminal():
     else:
         zone_txt, zone_cls = "MID-ZONE (Wait S/R)", "b-wait"
 
-    # 1:1.5 and 1:2.0 target reference based on ATR stop distance
     ref_sl = max(atr * 1.2, p * 0.0012)
     ce_t1, ce_t2 = p + ref_sl * 1.5, p + ref_sl * 2.0
     pe_t1, pe_t2 = p - ref_sl * 1.5, p - ref_sl * 2.0
@@ -442,7 +443,7 @@ def render_terminal():
     now_s = datetime.now(IST).strftime("%H:%M:%S IST")
     tv_s = TV_MAP.get(symbol, ("NSE:" + symbol.replace(".NS", "") if symbol.endswith(".NS") else ""))
     tv_lnk = f'<a href="https://www.tradingview.com/chart/?symbol={tv_s}" target="_blank">Chart ↗</a>' if tv_s else '<a href="https://www.tradingview.com/chart/" target="_blank">TV ↗</a>'
-    dot = '<span class="pulse"></span>' if ref_sec else ""
+    dot = '<span class="pulse"></span>' if st.session_state["ref_sec"] else ""
     st.markdown(f'<div class="bar"><span>{dot}<b>{pick}</b> · {exec_tf} · {now_s}</span>{tv_lnk}</div>', unsafe_allow_html=True)
 
     st.markdown(
@@ -455,9 +456,8 @@ def render_terminal():
         unsafe_allow_html=True,
     )
 
-    # Quick Manual Entry Buttons (User decides when to enter)
     e1, e2, e3 = st.columns([1.2, 1.2, 0.7])
-    lot_in = e3.number_input("Lot", min_value=1, max_value=50, value=int(st.session_state["default_lots"]), label_visibility="collapsed")
+    lot_in = e3.number_input("Lot", min_value=1, max_value=50, value=1, label_visibility="collapsed")
     if e1.button(f"🟢 Enter {pick_strike(symbol, p, 'BUY CE')}", use_container_width=True):
         create_trade(pick, symbol, "BUY CE", p, lot_in)
         st.toast(f"Entered {pick} {pick_strike(symbol, p, 'BUY CE')}")
@@ -487,9 +487,8 @@ def render_oi():
         st.warning("Live OI Chart ke liye `UPSTOX_ANALYTICS_TOKEN` Secrets mein add karein.")
         return
     oi_names = list(UP_IDX.keys())
-    def_i = oi_names.index(pick) if pick in oi_names else 0
     oc1, oc2 = st.columns([1.4, 1.2])
-    idx_name = oc1.selectbox("OI Index", oi_names, index=def_i, key="oi_idx_sel")
+    idx_name = oc1.selectbox("OI Index", oi_names, index=0, key="oi_idx_sel")
     ikey, def_exp, step, yf_s = UP_IDX[idx_name]
     exp_opt = oc2.selectbox("Expiry", [def_exp, "current_month" if def_exp == "current_week" else "current_week", "Custom YYYY-MM-DD"], key="oi_exp_sel")
     exp_val = st.text_input("Expiry Date", value="", key="oi_exp_dt").strip() if exp_opt == "Custom YYYY-MM-DD" else exp_opt
@@ -526,18 +525,11 @@ def render_oi():
     f1.update_layout(barmode="group", title="Open Interest (Lakhs)", height=240, margin=dict(l=8, r=8, t=30, b=8), paper_bgcolor="#0f1629", plot_bgcolor="#0f1629", font_color="#e2e8f0")
     st.plotly_chart(f1, use_container_width=True, config={"displayModeBar": False})
 
-def render_setup():
-    st.markdown('<div class="cd"><div class="lb">Trade Settings & History Backup</div></div>', unsafe_allow_html=True)
-    st.number_input("Default Lots", min_value=1, max_value=50, step=1, key="default_lots")
-    st.caption(f"Tax Auto-Deduction: 20% on profitable trades | Target Reference: 1:1.5 – 1:2.0")
-    st.caption(f"GitHub Permanent History: {'ON (' + GH_REPO + ')' if GH_TOKEN else 'OFF (Secrets mein GITHUB_TOKEN add karein)'}")
-
 def render_journal():
     all_t = st.session_state["trades"]
     open_t = [t for t in all_t if t.get("status") == "OPEN"]
     closed_t = [t for t in all_t if t.get("status") != "OPEN"]
 
-    # Fetch live spot only for symbols with open trades
     spots = {}
     for t in open_t:
         sym = t.get("symbol", "")
@@ -546,10 +538,9 @@ def render_journal():
             if not df_tmp.empty:
                 spots[sym] = float(df_tmp["Close"].iloc[-1])
 
-    live_gross_sum = live_tax_sum = live_net_sum = 0.0
+    live_net_sum = live_tax_sum = 0.0
     for t in open_t:
-        _, g, tx, nt = floating_pnl(t, spots.get(t["symbol"], t["entry"]))
-        live_gross_sum += g
+        _, _, tx, nt = floating_pnl(t, spots.get(t["symbol"], t["entry"]))
         live_tax_sum += tx
         live_net_sum += nt
 
@@ -559,6 +550,13 @@ def render_journal():
     total_tax = closed_tax_sum + live_tax_sum
     wins = sum(1 for t in closed_t if float(t.get("net_pnl", t.get("pnl", 0))) > 0)
     win_rate = (wins / len(closed_t) * 100) if closed_t else 0.0
+
+    # Top Header + Refresh
+    h1, h2 = st.columns([4.5, 0.7])
+    h1.markdown(f'<div class="bar"><span><span class="pulse"></span><b>Trade Dashboard</b> · {datetime.now(IST).strftime("%H:%M:%S IST")}</span><span>20% Tax Auto-Cut</span></div>', unsafe_allow_html=True)
+    if h2.button("⟳", key="log_ref", use_container_width=True):
+        st.cache_data.clear()
+        st.rerun()
 
     # Dashboard Summary Cards
     st.markdown(
@@ -570,21 +568,7 @@ def render_journal():
         unsafe_allow_html=True,
     )
 
-    # Action Bar: Delete Today / Clear All
-    a1, a2 = st.columns(2)
-    today_s = datetime.now(IST).strftime("%Y-%m-%d")
-    if a1.button("🗑️ Aaj Ki History Delete Karo", use_container_width=True):
-        st.session_state["trades"] = [t for t in st.session_state["trades"] if t.get("date") != today_s]
-        save_history()
-        st.toast("Aaj ki saari history delete ho gayi!")
-        st.rerun()
-    if a2.button("⚠️ Clear All History", use_container_width=True):
-        st.session_state["trades"] = []
-        save_history()
-        st.toast("Poori history clear ho gayi!")
-        st.rerun()
-
-    # SECTION 1: OPEN / RUNNING TRADES
+    # OPEN / RUNNING TRADES
     st.markdown(f'<div class="sec-h">🟢 Open / Running Trades ({len(open_t)})</div>', unsafe_allow_html=True)
     if open_t:
         for lt in reversed(open_t):
@@ -605,70 +589,67 @@ def render_journal():
     else:
         st.caption("Abhi koi open trade nahi hai. ⚡ Desk par apna Support/Resistance setup dekh kar Enter CE / PE dabaein.")
 
-    # SECTION 2: EXITED TRADES HISTORY
-    st.markdown(f'<div class="sec-h">📜 Exited Trades History ({len(closed_t)})</div>', unsafe_allow_html=True)
-    if closed_t:
-        dates_avail = sorted({t.get("date", "") for t in closed_t if t.get("date")}, reverse=True)
-        fc1, fc2 = st.columns([1.4, 1.0])
-        flt = fc1.radio("Filter", ["All", "NIFTY 50", "BANKNIFTY", "Other"], horizontal=True, label_visibility="collapsed")
-        day_flt = fc2.selectbox("Date", ["All Dates"] + dates_avail, label_visibility="collapsed")
+    # COLLAPSIBLE DROPDOWN BOX FOR EXITED TRADES HISTORY
+    with st.expander(f"📜 Trade History ({len(closed_t)} Exited) — Tap to Open", expanded=False):
+        if closed_t:
+            dates_avail = sorted({t.get("date", "") for t in closed_t if t.get("date")}, reverse=True)
+            fc1, fc2 = st.columns([1.4, 1.0])
+            flt = fc1.selectbox("Index Filter", ["All", "NIFTY 50", "BANKNIFTY", "Other"], label_visibility="collapsed")
+            day_flt = fc2.selectbox("Date Filter", ["All Dates"] + dates_avail, label_visibility="collapsed")
 
-        rows_t = closed_t
-        if day_flt != "All Dates":
-            rows_t = [t for t in rows_t if t.get("date") == day_flt]
-        if flt == "NIFTY 50":
-            rows_t = [t for t in rows_t if t["symbol"] == "^NSEI"]
-        elif flt == "BANKNIFTY":
-            rows_t = [t for t in rows_t if t["symbol"] == "^NSEBANK"]
-        elif flt == "Other":
-            rows_t = [t for t in rows_t if t["symbol"] not in ("^NSEI", "^NSEBANK")]
+            rows_t = closed_t
+            if day_flt != "All Dates":
+                rows_t = [t for t in rows_t if t.get("date") == day_flt]
+            if flt == "NIFTY 50":
+                rows_t = [t for t in rows_t if t["symbol"] == "^NSEI"]
+            elif flt == "BANKNIFTY":
+                rows_t = [t for t in rows_t if t["symbol"] == "^NSEBANK"]
+            elif flt == "Other":
+                rows_t = [t for t in rows_t if t["symbol"] not in ("^NSEI", "^NSEBANK")]
 
-        if rows_t:
-            disp = pd.DataFrame([{
-                "ID": t["id"], "Date": t["date"], "Entry": t["entry_time"], "Exit": t["exit_time"],
-                "Dur": t["duration"], "Asset": t["asset"], "Strike": t.get("strike", "SPOT"),
-                "Lot": t["lot"], "Spot": t["entry"], "Exit Spot": t.get("exit", "-"),
-                "Status": t["status"], "Gross ₹": round(float(t.get("gross_pnl", t.get("pnl", 0))), 2),
-                "Tax 20%": round(float(t.get("tax_rs", 0)), 2),
-                "Net P&L ₹": round(float(t.get("net_pnl", t.get("pnl", 0))), 2),
-            } for t in reversed(rows_t)])
-            st.dataframe(disp, hide_index=True, use_container_width=True)
-            buf = io.StringIO()
-            w = csv.DictWriter(buf, fieldnames=list(disp.columns))
-            w.writeheader()
-            w.writerows(disp.to_dict("records"))
-            st.download_button("⬇️ Download History CSV", buf.getvalue(), file_name="trade_history_net.csv", mime="text/csv")
+            if rows_t:
+                disp = pd.DataFrame([{
+                    "ID": t["id"], "Date": t["date"], "Entry": t["entry_time"], "Exit": t["exit_time"],
+                    "Dur": t["duration"], "Asset": t["asset"], "Strike": t.get("strike", "SPOT"),
+                    "Lot": t["lot"], "Spot": t["entry"], "Exit Spot": t.get("exit", "-"),
+                    "Status": t["status"], "Gross ₹": round(float(t.get("gross_pnl", t.get("pnl", 0))), 2),
+                    "Tax 20%": round(float(t.get("tax_rs", 0)), 2),
+                    "Net P&L ₹": round(float(t.get("net_pnl", t.get("pnl", 0))), 2),
+                } for t in reversed(rows_t)])
+                st.dataframe(disp, hide_index=True, use_container_width=True)
+                buf = io.StringIO()
+                w = csv.DictWriter(buf, fieldnames=list(disp.columns))
+                w.writeheader()
+                w.writerows(disp.to_dict("records"))
+                st.download_button("⬇️ Download History CSV", buf.getvalue(), file_name="trade_history_net.csv", mime="text/csv")
+            else:
+                st.caption("Is filter mein koi trade nahi hai.")
         else:
-            st.caption("Is filter mein koi exited trade nahi hai.")
-    else:
-        st.caption("Abhi koi exited trade history mein nahi hai.")
+            st.caption("Abhi history clean hai. Kal se jo bhi trade exit karoge wo yahan save hoga.")
 
 pg = st.session_state["page"]
 if pg == "Terminal":
     render_terminal()
 elif pg == "OI Chart":
     render_oi()
-elif pg == "Levels":
-    render_setup()
 else:
     render_journal()
 
+# Clean 3-Button Bottom Navigation Bar (Rule removed)
 st.markdown('<div class="nav-wrap">', unsafe_allow_html=True)
-n1, n2, n3, n4 = st.columns(4)
+n1, n2, n3 = st.columns(3)
 if n1.button("⚡ Desk", use_container_width=True):
     st.session_state["page"] = "Terminal"
     st.rerun()
 if n2.button("📊 OI", use_container_width=True):
     st.session_state["page"] = "OI Chart"
     st.rerun()
-if n3.button("⚙️ Rule", use_container_width=True):
-    st.session_state["page"] = "Levels"
-    st.rerun()
-if n4.button("📒 Log", use_container_width=True):
+if n3.button("📒 Log", use_container_width=True):
     st.session_state["page"] = "Journal"
     st.rerun()
 st.markdown("</div>", unsafe_allow_html=True)
 
+ref_sec = int(st.session_state.get("ref_sec", 15))
 if ref_sec and (time.time() - float(st.session_state["last_tick"])) >= ref_sec:
     st.session_state["last_tick"] = time.time()
     time.sleep(1)
