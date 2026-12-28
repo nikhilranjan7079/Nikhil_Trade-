@@ -1,6 +1,7 @@
 import base64
 import csv
 import io
+import json
 import os
 import time
 from datetime import datetime, timedelta, timezone
@@ -13,6 +14,8 @@ import yfinance as yf
 
 st.set_page_config(page_title="Nikhil Scalp Pro", page_icon="⚡", layout="wide")
 IST = timezone(timedelta(hours=5, minutes=30))
+
+HISTORY_FILE = "trades_history.json"
 
 DEFAULTS = {
     "oi_cw": 0.0,
@@ -27,6 +30,8 @@ DEFAULTS = {
     "bg_scan_indices": True,
     "page": "Terminal",
     "trades": [],
+    "history_loaded": False,
+    "gh_sha": None,
     "last_5m_sig": {},
     "sheets_synced_ids": [],
     "last_tick": time.time(),
@@ -97,6 +102,70 @@ def get_secret(k):
 
 UP_TOK = get_secret("UPSTOX_ANALYTICS_TOKEN")
 GSHEET_WEBHOOK = get_secret("GSHEET_WEBHOOK_URL")
+GH_TOKEN = get_secret("GITHUB_TOKEN")
+GH_REPO = get_secret("GITHUB_REPO") or "nikhilranjan7079/Nikhil_Trade-"
+
+def gh_headers():
+    return {
+        "Authorization": f"Bearer {GH_TOKEN}",
+        "Accept": "application/vnd.github+json",
+    }
+
+def load_history_from_github(force=False):
+    if st.session_state["history_loaded"] and not force:
+        return
+    st.session_state["history_loaded"] = True
+    if not GH_TOKEN:
+        if os.path.exists(HISTORY_FILE):
+            try:
+                with open(HISTORY_FILE, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                if isinstance(data, list):
+                    st.session_state["trades"] = data
+            except Exception:
+                pass
+        return
+    try:
+        url = f"https://api.github.com/repos/{GH_REPO}/contents/{HISTORY_FILE}"
+        r = requests.get(url, headers=gh_headers(), timeout=10)
+        if r.status_code == 200:
+            payload = r.json()
+            st.session_state["gh_sha"] = payload.get("sha")
+            raw = base64.b64decode(payload.get("content", "")).decode("utf-8")
+            data = json.loads(raw)
+            if isinstance(data, list):
+                st.session_state["trades"] = data
+    except Exception:
+        pass
+
+def save_history_to_github():
+    trades = st.session_state["trades"]
+    try:
+        with open(HISTORY_FILE, "w", encoding="utf-8") as f:
+            json.dump(trades, f, indent=2)
+    except Exception:
+        pass
+    if not GH_TOKEN:
+        return False, "GITHUB_TOKEN secret set nahi hai"
+    try:
+        url = f"https://api.github.com/repos/{GH_REPO}/contents/{HISTORY_FILE}"
+        if not st.session_state.get("gh_sha"):
+            chk = requests.get(url, headers=gh_headers(), timeout=10)
+            if chk.status_code == 200:
+                st.session_state["gh_sha"] = chk.json().get("sha")
+        content_b64 = base64.b64encode(json.dumps(trades, indent=2).encode("utf-8")).decode("utf-8")
+        body = {"message": "Update trade history", "content": content_b64}
+        if st.session_state.get("gh_sha"):
+            body["sha"] = st.session_state["gh_sha"]
+        r = requests.put(url, headers=gh_headers(), json=body, timeout=12)
+        if r.status_code in (200, 201):
+            st.session_state["gh_sha"] = (r.json().get("content") or {}).get("sha")
+            return True, "Saved to GitHub"
+        return False, f"GitHub {r.status_code}"
+    except Exception as e:
+        return False, str(e)
+
+load_history_from_github()
 
 def get_bg_css():
     for fn in ("bg.jpg", "bg.jpeg", "bg.png", "bg.webp"):
@@ -276,8 +345,8 @@ def floating_pnl(trade, cur_spot):
     lot = LOT_SIZE.get(trade.get("symbol", ""), 1)
     delta_proxy = 0.55 if "Safe" in str(trade.get("strike_mode", "")) else (0.35 if "Spike" in str(trade.get("strike_mode", "")) else 0.50)
     raw_pnl = pts * lot * delta_proxy if trade.get("symbol") in LOT_SIZE else pts
-    cap_tgt = float(st.session_state["target_rs"])
-    cap_sl = -abs(float(st.session_state["risk_rs"]))
+    cap_tgt = float(trade.get("target_rs", st.session_state["target_rs"]))
+    cap_sl = -abs(float(trade.get("sl_rs", st.session_state["risk_rs"])))
     clamped = max(cap_sl, min(cap_tgt, raw_pnl))
     return round(pts, 2), round(clamped, 0)
 
@@ -303,8 +372,9 @@ def create_trade(pick_name, sym, sig_5m, price, atr, vix_val=None, high_vol=Fals
     now_dt = datetime.now(IST)
     spike_sk, _, strike_mode = pick_strike(sym, price, sig_5m, high_vol=high_vol, strong_mtf=strong_mtf)
     est_prem, capital = est_option_capital(sym, price, atr, vix_val)
+    next_id = max([int(t.get("id", 0)) for t in st.session_state["trades"]] + [0]) + 1
     trade = {
-        "id": len(st.session_state["trades"]) + 1,
+        "id": next_id,
         "date": now_dt.strftime("%Y-%m-%d"),
         "entry_dt": now_dt.isoformat(),
         "entry_time": now_dt.strftime("%H:%M:%S"),
@@ -327,6 +397,7 @@ def create_trade(pick_name, sym, sig_5m, price, atr, vix_val=None, high_vol=Fals
         "pnl": 0.0,
     }
     st.session_state["trades"].append(trade)
+    save_history_to_github()
     sync_trade_to_sheet(trade)
 
 def maybe_auto_log_5m(pick_name, sym, sig_5m, price, bar_lbl, atr, vix_val=None, high_vol=False, strong_mtf=False):
@@ -360,6 +431,134 @@ def run_bg_index_scan(vix_val):
         maybe_auto_log_5m(idx_name, idx_sym, inf5["sig"], inf5["p"], inf5["lt"], inf5["atr"], vix_val, high_vol=hv, strong_mtf=strong_mtf)
     return spots
 
+def replay_today_history(vix_val=None):
+    max_t = int(st.session_state["max_trades_day"])
+    max_loss = abs(float(st.session_state["max_loss_day"]))
+    tgt_rs = float(st.session_state["target_rs"])
+    sl_rs = abs(float(st.session_state["risk_rs"]))
+    hv = vix_val is not None and vix_val >= 18
+    added = 0
+
+    for idx_name, idx_sym in AUTO_INDEX_LOGS:
+        df = fetch(idx_sym, "5d", "5m")
+        if df.empty or len(df) < 20:
+            continue
+        c = df["Close"].astype(float)
+        h = df["High"].astype(float)
+        l = df["Low"].astype(float)
+        e9 = c.ewm(span=9, adjust=False).mean()
+        e21 = c.ewm(span=21, adjust=False).mean()
+        diff = c.diff()
+        gl = diff.clip(lower=0).rolling(14).mean()
+        ll = (-diff.clip(upper=0)).rolling(14).mean()
+        rsi = 100 - (100 / (1 + (gl / ll.replace(0, np.nan))))
+        rsi = rsi.fillna(50.0)
+        tr = pd.concat([h - l, (h - c.shift()).abs(), (l - c.shift()).abs()], axis=1).max(axis=1)
+        atr = tr.rolling(14).mean().bfill()
+
+        last_dt = df.index[-1].date()
+        date_str = last_dt.strftime("%Y-%m-%d")
+        st.session_state["trades"] = [
+            t for t in st.session_state["trades"]
+            if not (t.get("date") == date_str and t.get("symbol") == idx_sym and t.get("source") == "REPLAY")
+        ]
+
+        day_mask = df.index.date == last_dt
+        day_idx = df.index[day_mask]
+        if len(day_idx) < 5:
+            continue
+
+        day_df = df.loc[day_idx]
+        vol = day_df["Volume"].fillna(0).astype(float) if "Volume" in day_df else pd.Series(0.0, index=day_idx)
+        tp = (day_df["High"].astype(float) + day_df["Low"].astype(float) + day_df["Close"].astype(float)) / 3
+        cum_v = vol.cumsum()
+        vwap_s = ((tp * vol).cumsum() / cum_v.replace(0, np.nan)) if vol.sum() > 0 else pd.Series(np.nan, index=day_idx)
+
+        lot = LOT_SIZE.get(idx_sym, 1)
+        open_tr = None
+        day_cnt = 0
+        day_pnl = 0.0
+
+        for pos, ts in enumerate(day_idx):
+            px_c = float(c.loc[ts])
+            px_h = float(h.loc[ts])
+            px_l = float(l.loc[ts])
+            cur_atr = float(atr.loc[ts]) if not np.isnan(atr.loc[ts]) else px_c * 0.004
+
+            if open_tr is not None:
+                entry = open_tr["entry"]
+                is_ce = open_tr["side"] == "BUY CE"
+                fav_pts = (px_h - entry) if is_ce else (entry - px_l)
+                adv_pts = (entry - px_l) if is_ce else (px_h - entry)
+                d_proxy = 0.55 if "Safe" in open_tr["strike_mode"] else 0.50
+                fav_pnl = fav_pts * lot * d_proxy
+                adv_pnl = adv_pts * lot * d_proxy
+
+                hit = None
+                if adv_pnl >= sl_rs:
+                    hit = ("LOSS", -sl_rs, px_l if is_ce else px_h)
+                elif fav_pnl >= tgt_rs:
+                    hit = ("WIN", tgt_rs, px_h if is_ce else px_l)
+                elif pos == len(day_idx) - 1:
+                    c_pts = (px_c - entry) if is_ce else (entry - px_c)
+                    c_pnl = round(max(-sl_rs, min(tgt_rs, c_pts * lot * d_proxy)), 0)
+                    hit = ("EXIT", c_pnl, px_c)
+
+                if hit:
+                    st_lbl, pnl_v, ex_px = hit
+                    sec = max(60, int((ts - open_tr["_ts"]).total_seconds()))
+                    open_tr["exit_time"] = ts.strftime("%H:%M:%S")
+                    open_tr["exit"] = round(float(ex_px), 2)
+                    open_tr["duration"] = f"{sec // 60}m {sec % 60}s"
+                    open_tr["status"] = st_lbl
+                    open_tr["pnl"] = float(pnl_v)
+                    open_tr.pop("_ts", None)
+                    st.session_state["trades"].append(open_tr)
+                    day_pnl += float(pnl_v)
+                    added += 1
+                    open_tr = None
+                continue
+
+            if day_cnt >= max_t or day_pnl <= -max_loss or pos >= len(day_idx) - 1:
+                continue
+
+            vw = vwap_s.loc[ts]
+            sc = (1 if float(e9.loc[ts]) > float(e21.loc[ts]) else -1) + (0 if pd.isna(vw) else (1 if px_c > float(vw) else -1)) + (1 if float(rsi.loc[ts]) >= 55 else (-1 if float(rsi.loc[ts]) <= 45 else 0))
+            sig = "BUY" if sc >= 2 else ("SELL" if sc <= -2 else "WAIT")
+            if sig in ("BUY", "SELL"):
+                sk, _, mode = pick_strike(idx_sym, px_c, sig, high_vol=hv, strong_mtf=False)
+                est_p, cap = est_option_capital(idx_sym, px_c, cur_atr, vix_val)
+                next_id = max([int(t.get("id", 0)) for t in st.session_state["trades"]] + [0]) + 1
+                open_tr = {
+                    "id": next_id,
+                    "date": date_str,
+                    "entry_dt": ts.isoformat(),
+                    "entry_time": ts.strftime("%H:%M:%S"),
+                    "exit_time": "-",
+                    "duration": "Running",
+                    "asset": idx_name,
+                    "symbol": idx_sym,
+                    "tf": "5m",
+                    "strike": sk,
+                    "strike_mode": mode,
+                    "side": "BUY PE" if sig == "SELL" else "BUY CE",
+                    "lot": 1,
+                    "est_prem": est_p,
+                    "capital": cap,
+                    "entry": round(px_c, 2),
+                    "exit": "-",
+                    "target_rs": tgt_rs,
+                    "sl_rs": sl_rs,
+                    "status": "OPEN",
+                    "pnl": 0.0,
+                    "source": "REPLAY",
+                    "_ts": ts,
+                }
+                day_cnt += 1
+
+    ok, msg = save_history_to_github()
+    return added, ok, msg
+
 def exit_trade(tid, outcome, cur_spot=None, live_pnl=0.0):
     now_dt = datetime.now(IST)
     for t in st.session_state["trades"]:
@@ -380,6 +579,7 @@ def exit_trade(tid, outcome, cur_spot=None, live_pnl=0.0):
             else:
                 t["status"] = "EXIT"
                 t["pnl"] = float(live_pnl)
+            save_history_to_github()
             sync_trade_to_sheet(t)
             break
 
@@ -540,7 +740,7 @@ def render_oi():
     st.plotly_chart(f1, use_container_width=True, config={"displayModeBar": False})
 
 def render_setup():
-    st.markdown('<div class="cd"><div class="lb">Risk Guard (Per Index) & Manual OI</div></div>', unsafe_allow_html=True)
+    st.markdown('<div class="cd"><div class="lb">Risk Guard (Per Index) & Permanent History</div></div>', unsafe_allow_html=True)
     c1s, c2s, c3s, c4s = st.columns(4)
     c1s.number_input("SL (₹)", min_value=100, step=100, key="risk_rs")
     c2s.number_input("Target (₹)", min_value=200, step=200, key="target_rs")
@@ -553,9 +753,13 @@ def render_setup():
     cp1.number_input("Manual PCR", min_value=0.0, step=0.05, key="oi_pcr")
     cp2.number_input("Manual Call Wall", min_value=0.0, step=50.0, key="oi_cw")
     cp3.number_input("Manual Put Wall", min_value=0.0, step=50.0, key="oi_pw")
-    st.caption(f"Google Sheets Auto-Sync: {'ON' if GSHEET_WEBHOOK else 'OFF (CSV backup use karein)'}")
+    gh_status = "ON (GitHub trades_history.json)" if GH_TOKEN else "OFF — Secrets mein GITHUB_TOKEN add karein"
+    st.caption(f"Permanent History: {gh_status}")
 
 def render_journal():
+    if not GH_TOKEN:
+        st.warning("`GITHUB_TOKEN` set nahi hai — Secrets mein add karein taaki history permanent rahe.")
+
     vix_df = fetch("^INDIAVIX", "5d", "1d")
     vix_val = float(vix_df["Close"].iloc[-1]) if not vix_df.empty else None
     spots = run_bg_index_scan(vix_val)
@@ -579,10 +783,15 @@ def render_journal():
         f'<div class="g4">'
         f'<div class="cd"><div class="lb">NIFTY 50 Today</div><div class="vl">{len(nt)} / {cap_d}</div><div class="sb">{"LOCKED" if is_locked("^NSEI") else f"Open:{n_open}"} · ₹{n_real+n_flt:+.0f}</div></div>'
         f'<div class="cd"><div class="lb">BANKNIFTY Today</div><div class="vl">{len(bt)} / {cap_d}</div><div class="sb">{"LOCKED" if is_locked("^NSEBANK") else f"Open:{b_open}"} · ₹{b_real+b_flt:+.0f}</div></div>'
-        f'<div class="cd"><div class="lb">Live + Closed P&L</div><div class="vl" style="color:{"#4ade80" if tot_pnl >= 0 else "#f87171"}">₹{tot_pnl:+.0f}</div><div class="sb">Flt: ₹{tot_flt:+.0f} · W:{wins} L:{losses}</div></div>'
+        f'<div class="cd"><div class="lb">Total P&L</div><div class="vl" style="color:{"#4ade80" if tot_pnl >= 0 else "#f87171"}">₹{tot_pnl:+.0f}</div><div class="sb">W:{wins} · L:{losses} · Flt: ₹{tot_flt:+.0f}</div></div>'
         f'<div class="cd"><div class="lb">RR Rule</div><div class="vl">1 : {float(st.session_state["target_rs"]) / max(float(st.session_state["risk_rs"]), 1):.1f}</div><div class="sb">SL -₹{int(st.session_state["risk_rs"])} / +₹{int(st.session_state["target_rs"])}</div></div></div>',
         unsafe_allow_html=True,
     )
+
+    if st.button("📜 Aaj Ki History Nikalo (NIFTY + BANKNIFTY 5m)", use_container_width=True):
+        cnt, ok, msg = replay_today_history(vix_val)
+        st.toast(f"{cnt} trades nikale gaye · {msg}")
+        st.rerun()
 
     open_trades = [t for t in all_t if t["status"] == "OPEN"]
     if open_trades:
@@ -609,26 +818,35 @@ def render_journal():
                 exit_trade(lt["id"], "EXIT", cur_sp, fpnl)
                 st.rerun()
     else:
-        b1, b2 = st.columns(2)
-        if b1.button("🔄 Scan NIFTY & BANKNIFTY", use_container_width=True):
+        b1, b2, b3 = st.columns(3)
+        if b1.button("🔄 Scan Now", use_container_width=True):
             st.cache_data.clear()
             run_bg_index_scan(vix_val)
             st.rerun()
-        if b2.button("🗑️ Clear Log", use_container_width=True):
+        if b2.button("☁️ Sync History", use_container_width=True):
+            _, msg = save_history_to_github()
+            st.toast(msg)
+        if b3.button("🗑️ Clear Log", use_container_width=True):
             st.session_state["trades"] = []
             st.session_state["last_5m_sig"] = {}
             st.session_state["sheets_synced_ids"] = []
+            save_history_to_github()
             st.rerun()
 
-    flt = st.radio("Filter", ["All", "NIFTY 50", "BANKNIFTY", "Other"], horizontal=True, label_visibility="collapsed")
+    dates_avail = sorted({t.get("date", "") for t in all_t if t.get("date")}, reverse=True)
+    fc1, fc2 = st.columns([1.4, 1.0])
+    flt = fc1.radio("Filter", ["All", "NIFTY 50", "BANKNIFTY", "Other"], horizontal=True, label_visibility="collapsed")
+    day_flt = fc2.selectbox("Date", ["All Dates"] + dates_avail, label_visibility="collapsed")
+
+    rows_t = all_t
+    if day_flt != "All Dates":
+        rows_t = [t for t in rows_t if t.get("date") == day_flt]
     if flt == "NIFTY 50":
-        rows_t = [t for t in all_t if t["symbol"] == "^NSEI"]
+        rows_t = [t for t in rows_t if t["symbol"] == "^NSEI"]
     elif flt == "BANKNIFTY":
-        rows_t = [t for t in all_t if t["symbol"] == "^NSEBANK"]
+        rows_t = [t for t in rows_t if t["symbol"] == "^NSEBANK"]
     elif flt == "Other":
-        rows_t = [t for t in all_t if t["symbol"] not in ("^NSEI", "^NSEBANK")]
-    else:
-        rows_t = all_t
+        rows_t = [t for t in rows_t if t["symbol"] not in ("^NSEI", "^NSEBANK")]
 
     if rows_t:
         disp_rows = []
@@ -639,8 +857,7 @@ def render_journal():
             disp_rows.append({
                 "ID": t["id"], "Date": t["date"], "Entry": t["entry_time"], "Exit": t["exit_time"],
                 "Dur": t["duration"], "Asset": t["asset"], "Strike": t.get("strike", "SPOT"),
-                "Lot": t["lot"], "Spot": t["entry"], "Tgt ₹": int(t.get("target_rs", st.session_state["target_rs"])),
-                "SL ₹": -abs(int(t.get("sl_rs", st.session_state["risk_rs"]))),
+                "Lot": t["lot"], "Spot": t["entry"], "Exit Spot": t.get("exit", "-"),
                 "Status": t["status"], "P&L ₹": pnl_val,
             })
         disp = pd.DataFrame(disp_rows)
@@ -649,10 +866,9 @@ def render_journal():
         w = csv.DictWriter(buf, fieldnames=list(disp.columns))
         w.writeheader()
         w.writerows(disp.to_dict("records"))
-        st.download_button("⬇️ Download CSV", buf.getvalue(), file_name="nifty_banknifty_5m_log.csv", mime="text/csv")
-        st.caption("OPEN trades ka P&L spot movement + approximate delta proxy se estimated hai; Target/SL buttons se exact 1:2 rule ya current exit lock karein.")
+        st.download_button("⬇️ Download CSV", buf.getvalue(), file_name="nifty_banknifty_5m_history.csv", mime="text/csv")
     else:
-        st.caption("Is filter mein abhi koi 5m trade nahi hai. Auto-scan ON rakhein ya `Scan NIFTY & BANKNIFTY` dabayein.")
+        st.caption("Is filter mein abhi koi trade history nahi hai. Upar `📜 Aaj Ki History Nikalo` dabayein.")
 
 pg = st.session_state["page"]
 if pg == "Terminal":
@@ -681,7 +897,6 @@ if n4.button("📒 Log", use_container_width=True):
     st.rerun()
 st.markdown("</div>", unsafe_allow_html=True)
 
-# Safe auto-refresh loop (browser tab open rehne par)
 if ref_sec and (time.time() - float(st.session_state["last_tick"])) >= ref_sec:
     st.session_state["last_tick"] = time.time()
     time.sleep(1)
