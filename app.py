@@ -847,21 +847,19 @@ def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
         unsafe_allow_html=True,
     )
 
-    e1, e2, e3 = st.columns([1.3, 1.3, 0.7])
-    with e1:
-        st.markdown('<span class="row-3e"></span><span class="btn-ce"></span>', unsafe_allow_html=True)
-        if st.button(f"🟢 {ce_strike}", key="btn_enter_ce"):
-            create_trade(pick, symbol, "BUY CE", p, st.session_state["sel_lot"], st.session_state["sel_setup"])
-            st.toast(f"Entered {pick} {ce_strike}")
-            safe_rerun_app()
-    with e2:
-        st.markdown('<span class="btn-pe"></span>', unsafe_allow_html=True)
-        if st.button(f"🔴 {pe_strike}", key="btn_enter_pe"):
-            create_trade(pick, symbol, "BUY PE", p, st.session_state["sel_lot"], st.session_state["sel_setup"])
-            st.toast(f"Entered {pick} {pe_strike}")
-            safe_rerun_app()
-    with e3:
-        st.selectbox("Lot", [1, 2, 3, 4, 5, 10, 15, 20], key="sel_lot", label_visibility="collapsed")
+    e1, e2, e3 = st.columns([1.15, 1.15, 0.7])
+with e1:
+    if st.button(f"🟢 {ce_strike}", key="btn_enter_ce", use_container_width=True):
+        create_trade(pick, symbol, "BUY CE", p, st.session_state["sel_lot"], st.session_state["sel_tf"])
+        st.toast(f"Entered {pick} {ce_strike}")
+        safe_rerun_app()
+with e2:
+    if st.button(f"🔴 {pe_strike}", key="btn_enter_pe", use_container_width=True):
+        create_trade(pick, symbol, "BUY PE", p, st.session_state["sel_lot"], st.session_state["sel_tf"])
+        st.toast(f"Entered {pick} {pe_strike}")
+        safe_rerun_app()
+with e3:
+    st.selectbox("Lot", [1, 2, 3, 4, 5, 10, 15, 20], key="sel_lot", label_visibility="collapsed")
 
     fib_html = ""
     for fk in ("0.236", "0.382", "0.500", "0.618", "0.786"):
