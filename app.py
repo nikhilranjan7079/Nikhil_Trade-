@@ -847,17 +847,19 @@ def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
         unsafe_allow_html=True,
     )
 
-    e1, e2, e3 = st.columns([1.15, 1.15, 0.7])
+    ce_lbl = ce_strike if "ce_strike" in locals() else "CE"
+pe_lbl = pe_strike if "pe_strike" in locals() else "PE"
+
 e1, e2, e3 = st.columns([1.15, 1.15, 0.7])
 with e1:
-    if st.button(f"🟢 {ce_strike}", key="btn_enter_ce", use_container_width=True):
+    if st.button(f"🟢 {ce_lbl}", key="btn_enter_ce", use_container_width=True):
         create_trade(pick, symbol, "BUY CE", p, st.session_state["sel_lot"], st.session_state["sel_tf"])
-        st.toast(f"Entered {pick} {ce_strike}")
+        st.toast(f"Entered {pick} {ce_lbl}")
         safe_rerun_app()
 with e2:
-    if st.button(f"🔴 {pe_strike}", key="btn_enter_pe", use_container_width=True):
+    if st.button(f"🔴 {pe_lbl}", key="btn_enter_pe", use_container_width=True):
         create_trade(pick, symbol, "BUY PE", p, st.session_state["sel_lot"], st.session_state["sel_tf"])
-        st.toast(f"Entered {pick} {pe_strike}")
+        st.toast(f"Entered {pick} {pe_lbl}")
         safe_rerun_app()
 with e3:
     st.selectbox("Lot", [1, 2, 3, 4, 5, 10, 15, 20], key="sel_lot", label_visibility="collapsed")
