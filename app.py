@@ -208,6 +208,7 @@ def render_terminal():
     anc = cur["vwap"] if cur["vwap"] is not None else cur["e21"]
     mult = 1.15 if v_tag == "HIGH" else (0.85 if v_tag == "LOW" else 1.0)
     dr1, ds1 = anc + atr * mult, anc - atr * mult
+    vol_txt = f"{cur['vr']}x" if cur["vr"] is not None else "N/A"
 
     if symbol in STEPS:
         step = STEPS[symbol]; atm = int(round(p / step) * step); hv = v_tag == "HIGH"
@@ -228,7 +229,7 @@ def render_terminal():
         f'<div class="cd"><div class="lb">LTP ({exec_tf})</div><div class="vl">{fp(p, symbol)}</div><div class="sb">{cur["chg"]:+.2f}% · H:{fp(cur["dh"], symbol)} L:{fp(cur["dl"], symbol)}</div></div>'
         f'<div class="cd"><div class="lb">Signal · MTF ({bc}B / {sc}S)</div><div class="vl"><span class="{bc_cls}">{sig}</span></div><div class="sb">Trend: {"UP ↑" if cur["e9"]>cur["e21"] else "DOWN ↓"} · RSI {cur["rsi"]:.1f}</div></div></div>'
         f'<div class="g2">'
-        f'<div class="cd"><div class="lb">Volatility · {v_tag}</div><div class="vl">{c3_l}</div><div class="sb">ATR%: {ap:.2f}% · Vol: {f"{cur[\"vr\"]}x" if cur["vr"] is not None else "N/A"}</div></div>'
+        f'<div class="cd"><div class="lb">Volatility · {v_tag}</div><div class="vl">{c3_l}</div><div class="sb">ATR%: {ap:.2f}% · Vol: {vol_txt}</div></div>'
         f'<div class="cd">{c4_h}</div></div>'
         f'<div class="g2">'
         f'<div class="cd"><div class="lb">Entry</div><div class="vl" style="color:#38bdf8">{fp(p, symbol)}</div><div class="sb">VWAP: {fp(cur["vwap"], symbol)}</div></div>'
@@ -245,7 +246,7 @@ def render_terminal():
 def render_oi():
     if not UP_TOK:
         st.warning("Live OI Chart ke liye FREE 1-year Upstox Analytics Token Streamlit Secrets mein add karein (`UPSTOX_ANALYTICS_TOKEN`).")
-        st.caption("Jab tak Upstox reactivate nahi hota, neeche `Levels & Setup` tab se manual Call/Put Wall aur PCR note kar sakte hain.")
+        st.caption("Jab tak Upstox reactivate nahi hota, neeche `Levels` tab se manual Call/Put Wall aur PCR note kar sakte hain.")
         return
     oi_names = list(UP_IDX.keys())
     def_i = oi_names.index(pick) if pick in oi_names else 0
