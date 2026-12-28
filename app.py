@@ -848,6 +848,7 @@ def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
     )
 
     e1, e2, e3 = st.columns([1.15, 1.15, 0.7])
+e1, e2, e3 = st.columns([1.15, 1.15, 0.7])
 with e1:
     if st.button(f"🟢 {ce_strike}", key="btn_enter_ce", use_container_width=True):
         create_trade(pick, symbol, "BUY CE", p, st.session_state["sel_lot"], st.session_state["sel_tf"])
