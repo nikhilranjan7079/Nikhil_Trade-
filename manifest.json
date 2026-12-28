@@ -1,0 +1,23 @@
+{
+  "name": "Nikhil Scalp Pro",
+  "short_name": "NikhilTrade",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0f17",
+  "theme_color": "#0b0f17",
+  "icons": [
+    {
+      "src": "Picsart_26-12-28_18-58-44-054.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "Picsart_26-12-28_18-58-44-054.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
