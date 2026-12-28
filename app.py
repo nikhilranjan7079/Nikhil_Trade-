@@ -326,7 +326,7 @@ div[data-testid="stVerticalBlock"] {{
 div[data-testid="stSelectbox"] label {{
   display: none !important;
 }}
-/* Compact top controls (Forex / India / Asset / TF / Auto / Setup) */
+/* Compact top controls */
 div[data-baseweb="select"] > div {{
   background: #131b2b !important;
   border: 1px solid #222e45 !important;
@@ -624,15 +624,19 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   50% {{ opacity: 0.35; transform: scale(0.8); }}
   100% {{ opacity: 1; transform: scale(1); }}
 }}
-.wave-hdr {{
+.pct-hdr {{
   font-size: 9.5px;
-  font-weight: 800;
-  color: #38bdf8;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-  margin: 6px 0 1px 2px;
+  font-weight: 700;
+  color: #cbd5e1;
+  background: #0d1321;
+  border: 1px solid #1f2937;
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  padding: 4px 8px;
+  margin-top: 6px;
   display: flex;
   justify-content: space-between;
+  align-items: center;
 }}
 .g2 {{ display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 3px; margin-bottom: 5px; }}
 .g3 {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 3px; }}
@@ -1065,9 +1069,9 @@ def render_live_chart(df, p, symbol, pp=None):
         return
     is_intra = len(cdf) > 1 and (cdf.index[-1] - cdf.index[0]).days < 5
     x_lbl = cdf.index.strftime("%H:%M") if is_intra else cdf.index.strftime("%d %b")
-    pct_s = ((cdf["Close"] - cdf["Open"]) / cdf["Open"].replace(0, np.nan) * 100).fillna(0.0)
+    pct_s = (cdf["Close"].astype(float).pct_change().fillna(0.0) * 100.0).replace([np.inf, -np.inf], 0.0)
     hover_txt = [
-        f"{t}<br>O: {fp(o, symbol)} | C: {fp(c, symbol)}<br>Move: {pc:+.2f}%"
+        f"{t}<br>O: {fp(o, symbol)} | C: {fp(c, symbol)}<br>Prev Candle Move: {pc:+.2f}%"
         for t, o, c, pc in zip(x_lbl, cdf["Open"], cdf["Close"], pct_s)
     ]
 
@@ -1159,68 +1163,111 @@ def render_tv_chart(symbol, exec_tf):
     """
     components.html(html_code, height=224)
 
-def render_volume_waves(df):
-    cdf = df.tail(40).copy()
+def render_pct_move_panel(df):
+    """Same Color Per-Candle % Move (Above Zero) — Blue bars + Yellow Avg Line + Signed % labels."""
+    cdf = df.tail(36).copy()
     if len(cdf) < 3:
         return
     is_intra = (cdf.index[-1] - cdf.index[0]).days < 5
     x_lbl = cdf.index.strftime("%H:%M") if is_intra else cdf.index.strftime("%d %b")
 
-    if "Volume" in cdf.columns and float(cdf["Volume"].fillna(0).sum()) > 0:
-        raw = cdf["Volume"].astype(float).fillna(0.0)
-        src_lbl = "LIVE VOLUME WAVES"
-    else:
-        raw = ((cdf["High"].astype(float) - cdf["Low"].astype(float)) + (cdf["Close"].astype(float) - cdf["Open"].astype(float)).abs()).fillna(0.0)
-        src_lbl = "LIVE ACTIVITY WAVES"
+    signed_pct = (cdf["Close"].astype(float).pct_change().fillna(0.0) * 100.0).replace([np.inf, -np.inf], 0.0)
+    abs_pct = signed_pct.abs()
+    avg_pct = abs_pct.rolling(10, min_periods=1).mean()
 
-    mx = float(raw.max())
-    norm = (raw / mx * 100.0) if mx > 0 else pd.Series(np.zeros(len(cdf)), index=cdf.index)
-    w_fast = norm.ewm(span=3, adjust=False).mean()
-    w_mid = norm.ewm(span=7, adjust=False).mean()
-    w_slow = norm.ewm(span=14, adjust=False).mean()
+    cur_signed = float(signed_pct.iloc[-1])
+    cur_avg = float(avg_pct.iloc[-1])
+    mv_clr = "#38bdf8" if cur_signed >= 0 else "#ff7b5f"
 
-    cur_val = float(norm.iloc[-1])
-    st.markdown(f'<div class="wave-hdr"><span>🌊 {src_lbl}</span><span>Intensity {cur_val:.0f}%</span></div>', unsafe_allow_html=True)
+    st.markdown(
+        f'<div class="pct-hdr">'
+        f'<span>Same Color Per-Candle % Move (Above Zero)</span>'
+        f'<span>% Move: <b style="color:{mv_clr}">{cur_signed:+.2f}%</b> &nbsp;|&nbsp; Avg: <b style="color:#facc15">{cur_avg:.2f}%</b></span>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+    hover_txt = [f"{t}<br>Prev Candle Move: {s:+.2f}%<br>Avg: {a:.2f}%" for t, s, a in zip(x_lbl, signed_pct, avg_pct)]
 
     fig = go.Figure()
-    fig.add_trace(go.Scatter(
-        x=x_lbl, y=w_slow, mode="lines",
-        line=dict(color="rgba(167,139,250,0.7)", width=1.4, shape="spline", smoothing=1.3),
-        fill="tozeroy", fillcolor="rgba(167,139,250,0.10)", hoverinfo="skip",
-    ))
-    fig.add_trace(go.Scatter(
-        x=x_lbl, y=w_mid, mode="lines",
-        line=dict(color="rgba(56,189,248,0.85)", width=1.6, shape="spline", smoothing=1.3),
-        fill="tozeroy", fillcolor="rgba(56,189,248,0.13)", hoverinfo="skip",
-    ))
-    fig.add_trace(go.Scatter(
-        x=x_lbl, y=w_fast, mode="lines",
-        line=dict(color="rgba(0,208,156,0.95)", width=1.8, shape="spline", smoothing=1.3),
-        fill="tozeroy", fillcolor="rgba(0,208,156,0.16)", hoverinfo="skip",
-    ))
-    fig.add_trace(go.Scatter(
-        x=x_lbl, y=norm, mode="lines",
-        line=dict(color="rgba(245,184,65,0.75)", width=1.1, shape="spline", smoothing=1.1),
-        hovertemplate="%{x}<br>Wave: %{y:.0f}%<extra></extra>",
-    ))
+    fig.add_trace(
+        go.Bar(
+            x=x_lbl,
+            y=abs_pct,
+            marker_color="#29b6f6",
+            marker_line_width=0,
+            opacity=0.92,
+            text=hover_txt,
+            hoverinfo="text",
+            name="% Move",
+        )
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=x_lbl,
+            y=avg_pct,
+            mode="lines",
+            line=dict(color="#facc15", width=1.6, shape="spline", smoothing=1.1),
+            hoverinfo="skip",
+            name="Avg Line",
+        )
+    )
+
+    # Highlight top 3 peaks + live last candle with signed % badges (like screenshot)
+    vals = abs_pct.values
+    peak_idxs = set()
+    for i in range(1, len(vals) - 1):
+        if vals[i] >= vals[i - 1] and vals[i] >= vals[i + 1] and vals[i] > 0:
+            peak_idxs.add(i)
+    top_peaks = sorted(peak_idxs, key=lambda idx: vals[idx], reverse=True)[:3]
+    mark_idxs = sorted(set(top_peaks + [len(vals) - 1]))
+
+    for idx in mark_idxs:
+        s_val = float(signed_pct.iloc[idx])
+        a_val = float(abs_pct.iloc[idx])
+        fig.add_annotation(
+            x=x_lbl[idx],
+            y=a_val,
+            text=f"{s_val:+.2f}%",
+            showarrow=False,
+            yshift=10,
+            font=dict(color="#e2e8f0", size=8.5, family="Inter"),
+            bgcolor="rgba(15, 23, 42, 0.90)",
+            bordercolor="#334155",
+            borderwidth=1,
+            borderpad=2,
+        )
+
+    y_max = max(float(abs_pct.max()) * 1.35, 0.15)
     fig.update_layout(
-        height=92,
-        margin=dict(l=2, r=2, t=2, b=2),
+        height=125,
+        margin=dict(l=2, r=2, t=6, b=2),
         paper_bgcolor="#0d1321",
         plot_bgcolor="#0d1321",
         showlegend=False,
-        xaxis=dict(showgrid=False, showticklabels=False, zeroline=False),
-        yaxis=dict(showgrid=True, gridcolor="#1a2234", showticklabels=False, zeroline=False, range=[0, 108]),
+        bargap=0.18,
+        xaxis=dict(showgrid=False, nticks=6, tickfont=dict(color="#64748b", size=8.5)),
+        yaxis=dict(
+            side="right",
+            showgrid=True,
+            gridcolor="#1a2234",
+            ticksuffix="%",
+            tickformat=".2f",
+            tickfont=dict(color="#64748b", size=8.5),
+            range=[0, y_max],
+        ),
     )
     st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
 
 def render_candle_tape(df):
-    cdf = df.tail(6).copy()
-    if cdf.empty:
+    cdf = df.tail(7).copy()
+    if len(cdf) < 2:
         return
+    pct_all = (cdf["Close"].astype(float).pct_change().fillna(0.0) * 100.0).replace([np.inf, -np.inf], 0.0)
+    cdf = cdf.iloc[1:]
+    pct_s = pct_all.iloc[1:]
     is_intra = len(cdf) > 1 and (cdf.index[-1] - cdf.index[0]).days < 5
     x_lbl = cdf.index.strftime("%H:%M") if is_intra else cdf.index.strftime("%d %b")
-    pct_s = ((cdf["Close"] - cdf["Open"]) / cdf["Open"].replace(0, np.nan) * 100).fillna(0.0)
     tail_n = len(cdf)
     cells = []
     for i in range(tail_n):
@@ -1266,10 +1313,10 @@ def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
     if folder == "India":
         render_live_chart(df, p, symbol, pp)
 
-    # Chart ke neeche space + multi-line water-wave volume movement graph
-    render_volume_waves(df)
+    # Pic jaisa Same Color Per-Candle % Move (Above Zero) panel + Yellow Avg Line
+    render_pct_move_panel(df)
 
-    # Live candle % tape
+    # Live per-candle % tape (pichle candle se kitna % upar/neeche)
     render_candle_tape(df)
 
     sup_pairs = [(lbl, v) for lbl, v in (
