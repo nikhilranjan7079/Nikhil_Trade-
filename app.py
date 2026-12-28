@@ -1031,14 +1031,71 @@ def render_mid_feed(folder, pick, symbol):
     else:
         _mid_feed_body(folder, pick, symbol)
 
+def render_live_chart(df, p, symbol, pp=None):
+    cdf = df.tail(40).copy()
+    if cdf.empty:
+        return
+    is_intra = len(cdf) > 1 and (cdf.index[-1] - cdf.index[0]).days < 5
+    x_lbl = cdf.index.strftime("%H:%M") if is_intra else cdf.index.strftime("%d %b")
+    pct_s = ((cdf["Close"] - cdf["Open"]) / cdf["Open"].replace(0, np.nan) * 100).fillna(0.0)
+    hover_txt = [
+        f"{t}<br>O: {fp(o, symbol)} | C: {fp(c, symbol)}<br>Move: {pc:+.2f}%"
+        for t, o, c, pc in zip(x_lbl, cdf["Open"], cdf["Close"], pct_s)
+    ]
+
+    fig = go.Figure(
+        data=[
+            go.Candlestick(
+                x=x_lbl,
+                open=cdf["Open"],
+                high=cdf["High"],
+                low=cdf["Low"],
+                close=cdf["Close"],
+                increasing_line_color="#00d09c",
+                increasing_fillcolor="#00d09c",
+                decreasing_line_color="#ff7b5f",
+                decreasing_fillcolor="#ff7b5f",
+                text=hover_txt,
+                hoverinfo="text",
+                name=symbol,
+            )
+        ]
+    )
+    fig.add_hline(y=p, line_dash="dot", line_color="#f5b841", line_width=1)
+    if pp is not None:
+        fig.add_hline(y=pp, line_dash="dash", line_color="#60a5fa", line_width=1, opacity=0.55)
+
+    last_pct = float(pct_s.iloc[-1])
+    last_clr = "#00d09c" if last_pct >= 0 else "#ff7b5f"
+    fig.add_annotation(
+        x=x_lbl[-1],
+        y=p,
+        text=f"LIVE {last_pct:+.2f}%",
+        showarrow=False,
+        xanchor="right",
+        yanchor="bottom",
+        font=dict(color=last_clr, size=10, family="Inter"),
+        bgcolor="rgba(17,24,39,0.88)",
+        bordercolor=last_clr,
+        borderwidth=1,
+        borderpad=2,
+    )
+    fig.update_layout(
+        height=215,
+        margin=dict(l=2, r=2, t=4, b=0),
+        paper_bgcolor="#111827",
+        plot_bgcolor="#111827",
+        font=dict(color="#94a3b8", size=9.5),
+        xaxis=dict(rangeslider=dict(visible=False), showgrid=False, nticks=5),
+        yaxis=dict(side="right", showgrid=True, gridcolor="#1f2937"),
+        showlegend=False,
+    )
+    st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+
 def render_tv_chart(symbol, exec_tf):
     tv_sym = TV_MAP.get(symbol)
     if not tv_sym:
-        if symbol.endswith(".NS"):
-            tv_sym = "NSE:" + symbol.replace(".NS", "")
-        elif symbol.endswith(".BO"):
-            tv_sym = "BSE:" + symbol.replace(".BO", "")
-        elif symbol.endswith("=X"):
+        if symbol.endswith("=X"):
             tv_sym = "FX_IDC:" + symbol.replace("=X", "")
         elif symbol.endswith("-USD"):
             tv_sym = "BINANCE:" + symbol.replace("-USD", "USDT")
@@ -1110,9 +1167,6 @@ def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
         st.error(f"{symbol} ({exec_tf}) ka data abhi unavailable hai.")
         return
 
-    # Zero-gap live candle % tape right below the live TradingView chart
-    render_candle_tape(df)
-
     ddf = fetch(symbol, "6mo", "1d")
     pdh = pdl = pp = r1 = r2 = r3 = s1 = s2 = s3 = None
     if not ddf.empty:
@@ -1124,6 +1178,14 @@ def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
         r3, s3 = pdh + 2 * (pp - pdl), pdl - 2 * (pdh - pp)
 
     p, atr, fib = cur["p"], cur["atr"], cur["fib"]
+
+    # India ke liye live Plotly candlestick chart (TradingView NSE/BSE block karta hai)
+    if folder == "India":
+        render_live_chart(df, p, symbol, pp)
+
+    # Zero-gap live candle % tape right below the chart
+    render_candle_tape(df)
+
     sup_pairs = [(lbl, v) for lbl, v in (
         ("S1", s1), ("S2", s2), ("S3", s3), ("PDL", pdl),
         ("Fib 0.618", fib["0.618"]), ("Fib 0.500", fib["0.500"]),
@@ -1257,8 +1319,9 @@ def render_terminal():
 
     st.selectbox("Setup Tag", SETUP_TAGS, key="sel_setup", label_visibility="collapsed")
 
-    # Live TradingView Chart (5s fragment ke bahar taaki flicker na ho, aur asset/TF change par turant badle)
-    render_tv_chart(symbol, exec_tf)
+    # Non-India ke liye Live TradingView Chart (5s fragment ke bahar taaki flicker na ho)
+    if folder != "India":
+        render_tv_chart(symbol, exec_tf)
 
     ref_sec = {"⚡ 5s": 5, "⚡ 15s": 15, "⚡ 30s": 30, "⚡ 60s": 60, "Off": 0}[ref_opt]
     run_live_section(lambda: render_terminal_live(folder, pick, symbol, exec_tf, ref_sec), ref_sec)
