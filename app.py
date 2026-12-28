@@ -309,7 +309,7 @@ html, body, .stApp {{
   font-variant-numeric: tabular-nums !important;
 }}
 .block-container {{
-  padding: 0.35rem 0.55rem 4.8rem !important;
+  padding: 0.25rem 0.5rem 4.8rem !important;
   max-width: 780px !important;
 }}
 header[data-testid="stHeader"],
@@ -321,30 +321,41 @@ footer,
   display: none !important;
 }}
 div[data-testid="stVerticalBlock"] {{
-  gap: 0.3rem !important;
+  gap: 0.24rem !important;
 }}
 div[data-testid="stSelectbox"] label {{
   display: none !important;
 }}
+/* Compact top controls (Forex / India / Asset / TF / Auto / Setup) */
 div[data-baseweb="select"] > div {{
   background: #131b2b !important;
   border: 1px solid #222e45 !important;
-  border-radius: 10px !important;
-  min-height: 34px !important;
-  font-size: 12px !important;
+  border-radius: 8px !important;
+  min-height: 28px !important;
+  height: 28px !important;
+  padding: 0 6px !important;
+  font-size: 11px !important;
   font-weight: 600 !important;
   color: #e2e8f0 !important;
 }}
+div[data-baseweb="select"] > div > div {{
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}}
 div[data-baseweb="select"] svg {{
   fill: #94a3b8 !important;
+  width: 14px !important;
+  height: 14px !important;
 }}
 div[data-testid="stTextInput"] input {{
   background: #131b2b !important;
   border: 1px solid #222e45 !important;
-  border-radius: 10px !important;
+  border-radius: 8px !important;
   color: #f1f5f9 !important;
-  font-size: 12.5px !important;
-  min-height: 34px !important;
+  font-size: 11.5px !important;
+  min-height: 28px !important;
+  height: 28px !important;
+  padding: 2px 8px !important;
 }}
 
 /* Hide CSS marker elements completely */
@@ -407,9 +418,16 @@ div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div[data-testid="column"] {
   width: auto !important;
   padding: 0 !important;
 }}
-div[data-testid="stHorizontalBlock"]:has(.row-3t) > div:nth-child(1) {{ flex: 0 0 30% !important; }}
-div[data-testid="stHorizontalBlock"]:has(.row-3t) > div:nth-child(2) {{ flex: 0 0 49% !important; }}
+div[data-testid="stHorizontalBlock"]:has(.row-3t) > div:nth-child(1) {{ flex: 0 0 28% !important; }}
+div[data-testid="stHorizontalBlock"]:has(.row-3t) > div:nth-child(2) {{ flex: 0 0 54% !important; }}
 div[data-testid="stHorizontalBlock"]:has(.row-3t) > div:nth-child(3) {{ flex: 1 1 0 !important; }}
+div[data-testid="stHorizontalBlock"]:has(.row-3t) div.stButton > button {{
+  min-height: 28px !important;
+  height: 28px !important;
+  padding: 0 4px !important;
+  font-size: 12px !important;
+  border-radius: 8px !important;
+}}
 
 div[data-testid="stHorizontalBlock"]:has(.row-3e) > div:nth-child(1) {{ flex: 0 0 39% !important; }}
 div[data-testid="stHorizontalBlock"]:has(.row-3e) > div:nth-child(2) {{ flex: 0 0 39% !important; }}
@@ -516,7 +534,7 @@ div.stDownloadButton > button {{
   color: #e2e8f0 !important;
   font-size: 12px !important;
   font-weight: 700 !important;
-  min-height: 36px !important;
+  min-height: 35px !important;
   padding: 5px 6px !important;
   white-space: nowrap !important;
   transition: transform 0.08s ease, border-color 0.15s ease !important;
@@ -605,6 +623,16 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   0% {{ opacity: 1; transform: scale(1); }}
   50% {{ opacity: 0.35; transform: scale(0.8); }}
   100% {{ opacity: 1; transform: scale(1); }}
+}}
+.wave-hdr {{
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #38bdf8;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  margin: 6px 0 1px 2px;
+  display: flex;
+  justify-content: space-between;
 }}
 .g2 {{ display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 3px; margin-bottom: 5px; }}
 .g3 {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 3px; }}
@@ -1081,7 +1109,7 @@ def render_live_chart(df, p, symbol, pp=None):
         borderpad=2,
     )
     fig.update_layout(
-        height=215,
+        height=205,
         margin=dict(l=2, r=2, t=4, b=0),
         paper_bgcolor="#111827",
         plot_bgcolor="#111827",
@@ -1107,8 +1135,8 @@ def render_tv_chart(symbol, exec_tf):
     cid = "tv_" + re.sub(r"[^a-zA-Z0-9]", "_", f"{tv_sym}_{itv}")
 
     html_code = f"""
-    <div class="tradingview-widget-container" style="height:230px;width:100%;border-radius:10px;overflow:hidden;border:1px solid #1f2937;">
-      <div id="{cid}" style="height:230px;width:100%;"></div>
+    <div class="tradingview-widget-container" style="height:220px;width:100%;border-radius:10px;overflow:hidden;border:1px solid #1f2937;">
+      <div id="{cid}" style="height:220px;width:100%;"></div>
       <script src="https://s3.tradingview.com/tv.js"></script>
       <script>
         new TradingView.widget({{
@@ -1129,7 +1157,62 @@ def render_tv_chart(symbol, exec_tf):
       </script>
     </div>
     """
-    components.html(html_code, height=234)
+    components.html(html_code, height=224)
+
+def render_volume_waves(df):
+    cdf = df.tail(40).copy()
+    if len(cdf) < 3:
+        return
+    is_intra = (cdf.index[-1] - cdf.index[0]).days < 5
+    x_lbl = cdf.index.strftime("%H:%M") if is_intra else cdf.index.strftime("%d %b")
+
+    if "Volume" in cdf.columns and float(cdf["Volume"].fillna(0).sum()) > 0:
+        raw = cdf["Volume"].astype(float).fillna(0.0)
+        src_lbl = "LIVE VOLUME WAVES"
+    else:
+        raw = ((cdf["High"].astype(float) - cdf["Low"].astype(float)) + (cdf["Close"].astype(float) - cdf["Open"].astype(float)).abs()).fillna(0.0)
+        src_lbl = "LIVE ACTIVITY WAVES"
+
+    mx = float(raw.max())
+    norm = (raw / mx * 100.0) if mx > 0 else pd.Series(np.zeros(len(cdf)), index=cdf.index)
+    w_fast = norm.ewm(span=3, adjust=False).mean()
+    w_mid = norm.ewm(span=7, adjust=False).mean()
+    w_slow = norm.ewm(span=14, adjust=False).mean()
+
+    cur_val = float(norm.iloc[-1])
+    st.markdown(f'<div class="wave-hdr"><span>🌊 {src_lbl}</span><span>Intensity {cur_val:.0f}%</span></div>', unsafe_allow_html=True)
+
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(
+        x=x_lbl, y=w_slow, mode="lines",
+        line=dict(color="rgba(167,139,250,0.7)", width=1.4, shape="spline", smoothing=1.3),
+        fill="tozeroy", fillcolor="rgba(167,139,250,0.10)", hoverinfo="skip",
+    ))
+    fig.add_trace(go.Scatter(
+        x=x_lbl, y=w_mid, mode="lines",
+        line=dict(color="rgba(56,189,248,0.85)", width=1.6, shape="spline", smoothing=1.3),
+        fill="tozeroy", fillcolor="rgba(56,189,248,0.13)", hoverinfo="skip",
+    ))
+    fig.add_trace(go.Scatter(
+        x=x_lbl, y=w_fast, mode="lines",
+        line=dict(color="rgba(0,208,156,0.95)", width=1.8, shape="spline", smoothing=1.3),
+        fill="tozeroy", fillcolor="rgba(0,208,156,0.16)", hoverinfo="skip",
+    ))
+    fig.add_trace(go.Scatter(
+        x=x_lbl, y=norm, mode="lines",
+        line=dict(color="rgba(245,184,65,0.75)", width=1.1, shape="spline", smoothing=1.1),
+        hovertemplate="%{x}<br>Wave: %{y:.0f}%<extra></extra>",
+    ))
+    fig.update_layout(
+        height=92,
+        margin=dict(l=2, r=2, t=2, b=2),
+        paper_bgcolor="#0d1321",
+        plot_bgcolor="#0d1321",
+        showlegend=False,
+        xaxis=dict(showgrid=False, showticklabels=False, zeroline=False),
+        yaxis=dict(showgrid=True, gridcolor="#1a2234", showticklabels=False, zeroline=False, range=[0, 108]),
+    )
+    st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
 
 def render_candle_tape(df):
     cdf = df.tail(6).copy()
@@ -1153,7 +1236,7 @@ def render_candle_tape(df):
             f'<div style="font-size:10px;color:{clr};font-weight:800;">{pc:+.2f}%</div></div>'
         )
     st.markdown(
-        f'<div style="display:grid;grid-template-columns:repeat({tail_n},1fr);gap:4px;margin-top:-6px;margin-bottom:4px;">'
+        f'<div style="display:grid;grid-template-columns:repeat({tail_n},1fr);gap:4px;margin-top:2px;margin-bottom:4px;">'
         + "".join(cells)
         + "</div>",
         unsafe_allow_html=True,
@@ -1183,7 +1266,10 @@ def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
     if folder == "India":
         render_live_chart(df, p, symbol, pp)
 
-    # Zero-gap live candle % tape right below the chart
+    # Chart ke neeche space + multi-line water-wave volume movement graph
+    render_volume_waves(df)
+
+    # Live candle % tape
     render_candle_tape(df)
 
     sup_pairs = [(lbl, v) for lbl, v in (
