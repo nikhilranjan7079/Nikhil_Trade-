@@ -42,11 +42,11 @@ for k, v in DEFAULTS.items():
 if not isinstance(st.session_state["trades"], list):
     st.session_state["trades"] = []
 
-# Note: Agar NSE/BSE lot size change ho to yahan update kar sakte ho
+# Note: NSE/BSE lot size broker contract file se verify karke update karein
 LOT_SIZE = {
-    "^NSEI": 75,
+    "^NSEI": 65,
     "^NSEBANK": 30,
-    "NIFTY_FIN_SERVICE.NS": 65,
+    "NIFTY_FIN_SERVICE.NS": 60,
     "NIFTY_MID_SELECT.NS": 120,
     "^BSESN": 20,
 }
@@ -105,6 +105,16 @@ FOLDERS = {
         "Brent Crude": "BZ=F", "Natural Gas": "NG=F", "Copper": "HG=F", "Custom": "",
     },
 }
+
+RULE_ITEMS = [
+    {"tag": "RULE", "title": "NSE Nifty weekly expiry Tuesday; BSE Sensex Thursday (other index weeklies closed)", "link": ""},
+    {"tag": "LOT", "title": "Nifty lot 65 ref — verify current contract lot on Groww/Upstox/Dhan before entry", "link": ""},
+    {"tag": "TIME", "title": "Expiring index contracts close 3:30 PM; non-expiring & stock F&O trade till 3:45 PM", "link": ""},
+    {"tag": "CAS", "title": "Closing Auction accepts market/limit only; Stop-Loss & IOC orders not allowed", "link": ""},
+    {"tag": "MARGIN", "title": "Upfront option premium mandatory; expiry short index options carry +2% ELM", "link": ""},
+    {"tag": "SPREAD", "title": "No calendar spread margin benefit on expiry day; monitor intraday OI limits", "link": ""},
+    {"tag": "RISK", "title": "Scalp cap: max 5 trades/day, strict SL, 20% tax buffer on net profit", "link": ""},
+]
 
 NEWS_QUERIES = {
     "NIFTY 50": "Nifty 50 India stock market",
@@ -285,7 +295,7 @@ html, body, .stApp {{
   font-variant-numeric: tabular-nums !important;
 }}
 .block-container {{
-  padding: 0.35rem 0.55rem 7.2rem !important;
+  padding: 0.35rem 0.55rem 4.8rem !important;
   max-width: 780px !important;
 }}
 header[data-testid="stHeader"],
@@ -297,7 +307,7 @@ footer,
   display: none !important;
 }}
 div[data-testid="stVerticalBlock"] {{
-  gap: 0.32rem !important;
+  gap: 0.3rem !important;
 }}
 div[data-testid="stSelectbox"] label {{
   display: none !important;
@@ -306,7 +316,7 @@ div[data-baseweb="select"] > div {{
   background: #131b2b !important;
   border: 1px solid #222e45 !important;
   border-radius: 10px !important;
-  min-height: 35px !important;
+  min-height: 34px !important;
   font-size: 12px !important;
   font-weight: 600 !important;
   color: #e2e8f0 !important;
@@ -320,7 +330,7 @@ div[data-testid="stTextInput"] input {{
   border-radius: 10px !important;
   color: #f1f5f9 !important;
   font-size: 12.5px !important;
-  min-height: 35px !important;
+  min-height: 34px !important;
 }}
 
 /* Hide CSS marker elements completely */
@@ -362,8 +372,8 @@ div[data-testid="stHorizontalBlock"]:has(.row-3e) {{
   flex-wrap: nowrap !important;
   align-items: center !important;
   gap: 5px !important;
-  margin-top: 10px !important;
-  margin-bottom: 6px !important;
+  margin-top: 9px !important;
+  margin-bottom: 5px !important;
   padding-top: 2px !important;
 }}
 div[data-testid="stHorizontalBlock"]:has(.row-2) > div[data-testid="stColumn"],
@@ -394,55 +404,45 @@ div[data-testid="stHorizontalBlock"]:has(.row-3e) > div:nth-child(3) {{ flex: 1 
 div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(1) {{ flex: 0 0 82% !important; }}
 div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(2) {{ flex: 1 1 0 !important; }}
 
-/* Floating stock news bar above bottom nav */
-.news-float {{
-  position: fixed !important;
-  bottom: calc(60px + env(safe-area-inset-bottom)) !important;
-  left: 10px !important;
-  right: 10px !important;
-  z-index: 9990 !important;
-  background: rgba(17, 24, 39, 0.96) !important;
-  backdrop-filter: blur(14px) !important;
+/* Mid-terminal non-blocking live floating strip */
+.news-mid {{
+  background: rgba(17, 24, 39, 0.94) !important;
   border: 1px solid #26334d !important;
   border-radius: 10px !important;
-  padding: 6px 10px !important;
-  font-size: 11px !important;
-  line-height: 1.28 !important;
+  padding: 5px 9px !important;
+  font-size: 10.5px !important;
   color: #e2e8f0 !important;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45) !important;
+  margin: 3px 0 4px 0 !important;
+  overflow: hidden !important;
 }}
-.news-row {{
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  overflow: hidden;
+.news-mid-inner {{
+  display: inline-block !important;
+  white-space: nowrap !important;
+  padding-left: 100% !important;
+  animation: newsMarquee 22s linear infinite !important;
+}}
+.news-mid:hover .news-mid-inner {{
+  animation-play-state: paused !important;
+}}
+@keyframes newsMarquee {{
+  0% {{ transform: translate3d(0, 0, 0); }}
+  100% {{ transform: translate3d(-100%, 0, 0); }}
 }}
 .news-tag {{
-  flex: 0 0 auto;
-  font-size: 9.5px;
+  display: inline-block;
+  font-size: 9px;
   font-weight: 800;
   color: #00d09c;
   background: rgba(0, 208, 156, 0.14);
   border: 1px solid rgba(0, 208, 156, 0.35);
   border-radius: 5px;
-  padding: 1px 6px;
+  padding: 0 5px;
+  margin-right: 6px;
 }}
-.news-txt {{
-  flex: 1 1 auto;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-weight: 600;
-}}
-.news-txt a {{
+.news-mid a {{
   color: #f8fafc !important;
   text-decoration: none !important;
-}}
-.news-cnt {{
-  flex: 0 0 auto;
-  font-size: 9.5px;
-  color: #94a3b8;
-  font-weight: 700;
+  font-weight: 600;
 }}
 
 /* Fixed native-style bottom navigation bar */
@@ -592,7 +592,7 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   50% {{ opacity: 0.35; transform: scale(0.8); }}
   100% {{ opacity: 1; transform: scale(1); }}
 }}
-.g2 {{ display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 3px; margin-bottom: 6px; }}
+.g2 {{ display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 3px; margin-bottom: 5px; }}
 .g3 {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 3px; }}
 .g5 {{ display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 3px; }}
 .cd {{
@@ -790,7 +790,7 @@ def fetch(sym, per, itv):
         return pd.DataFrame()
 
 @st.cache_data(ttl=55)
-def fetch_stock_news(folder, pick, symbol):
+def fetch_mixed_feed(folder, pick, symbol):
     items = []
     seen = set()
     kw = re.sub(r"\.(NS|BO|=X|-USD|=F)$", "", symbol.upper())
@@ -807,34 +807,33 @@ def fetch_stock_news(folder, pick, symbol):
             tl = title.lower()
             if folder != "India" or any(t and t in tl for t in terms):
                 seen.add(title)
-                items.append({"title": title, "link": link})
+                items.append({"tag": pick, "title": title, "link": link})
     except Exception:
         pass
 
-    if len(items) < 4:
-        q = NEWS_QUERIES.get(pick)
-        if not q:
-            q = f"{pick} stock news India" if folder == "India" else f"{pick} market news"
-        encoded = urllib.parse.quote_plus(q)
-        hl = "en-IN&gl=IN&ceid=IN:en" if folder in ("India", "Indian Forex") else "en-US&gl=US&ceid=US:en"
-        rss_url = f"https://news.google.com/rss/search?q={encoded}&hl={hl}"
-        try:
-            r = requests.get(rss_url, timeout=8)
-            if r.status_code == 200:
-                root = ET.fromstring(r.text)
-                for node in root.findall(".//item")[:10]:
-                    title = (node.findtext("title") or "").strip()
-                    link = (node.findtext("link") or "").strip()
-                    title = re.sub(r"\s+-\s+[^-]+$", "", title).strip()
-                    if title and title not in seen:
-                        seen.add(title)
-                        items.append({"title": title, "link": link})
-        except Exception:
-            pass
+    q = NEWS_QUERIES.get(pick) or (f"{pick} stock news India" if folder == "India" else f"{pick} market news")
+    encoded = urllib.parse.quote_plus(q)
+    hl = "en-IN&gl=IN&ceid=IN:en" if folder in ("India", "Indian Forex") else "en-US&gl=US&ceid=US:en"
+    try:
+        r = requests.get(f"https://news.google.com/rss/search?q={encoded}&hl={hl}", timeout=8)
+        if r.status_code == 200:
+            root = ET.fromstring(r.text)
+            for node in root.findall(".//item")[:8]:
+                title = re.sub(r"\s+-\s+[^-]+$", "", (node.findtext("title") or "").strip()).strip()
+                link = (node.findtext("link") or "").strip()
+                if title and title not in seen:
+                    seen.add(title)
+                    items.append({"tag": pick, "title": title, "link": link})
+                if len(items) >= 5:
+                    break
+    except Exception:
+        pass
 
-    if not items:
-        items.append({"title": f"{pick} live news feed updating...", "link": ""})
-    return items[:8]
+    for rt in RULE_ITEMS:
+        if rt["title"] not in seen:
+            seen.add(rt["title"])
+            items.append(rt)
+    return items[:10]
 
 @st.cache_data(ttl=10)
 def fetch_oi(ikey, exp_date):
@@ -988,37 +987,35 @@ def run_live_section(fn, ref_sec):
     else:
         fn()
 
-def _news_ticker_body(folder, pick, symbol):
+def _mid_feed_body(folder, pick, symbol):
     key = f"{folder}:{pick}:{symbol}"
-    items = fetch_stock_news(folder, pick, symbol)
+    items = fetch_mixed_feed(folder, pick, symbol)
     if st.session_state.get("news_last_key") != key:
         st.session_state["news_last_key"] = key
         st.session_state["news_idx"] = 0
     else:
         st.session_state["news_idx"] = (st.session_state.get("news_idx", 0) + 1) % max(1, len(items))
-    cur_n = items[st.session_state["news_idx"] % len(items)]
+    idx = st.session_state["news_idx"] % len(items)
+    cur_n = items[idx]
+    tag_e = html.escape(cur_n["tag"])
     title_e = html.escape(cur_n["title"])
-    pick_e = html.escape(pick)
-    idx_lbl = f"{(st.session_state['news_idx'] % len(items)) + 1}/{len(items)}"
     if cur_n.get("link"):
         lnk_e = html.escape(cur_n["link"], quote=True)
         txt_h = f'<a href="{lnk_e}" target="_blank">{title_e}</a>'
     else:
         txt_h = title_e
     st.markdown(
-        f'<div class="news-float"><div class="news-row">'
-        f'<span class="news-tag">{pick_e}</span>'
-        f'<span class="news-txt">{txt_h}</span>'
-        f'<span class="news-cnt">{idx_lbl} · 60s</span>'
+        f'<div class="news-mid"><div class="news-mid-inner">'
+        f'<span class="news-tag">{tag_e} · {idx + 1}/{len(items)}</span>{txt_h}'
         f'</div></div>',
         unsafe_allow_html=True,
     )
 
-def render_news_ticker(folder, pick, symbol):
+def render_mid_feed(folder, pick, symbol):
     if hasattr(st, "fragment"):
-        st.fragment(run_every="60s")(_news_ticker_body)(folder, pick, symbol)
+        st.fragment(run_every="60s")(_mid_feed_body)(folder, pick, symbol)
     else:
-        _news_ticker_body(folder, pick, symbol)
+        _mid_feed_body(folder, pick, symbol)
 
 def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
     per = "5d" if exec_tf in ("1m", "5m") else ("1mo" if exec_tf == "15m" else "6mo")
@@ -1095,7 +1092,14 @@ def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
     st.markdown(
         f'<div class="g2">'
         f'<div class="cd"><div class="lb">Spot ({exec_tf})</div><div class="vl">{fp(p, symbol)}</div><div class="sb"><span style="color:{chg_clr};font-weight:700">{cur["chg"]:+.2f}%</span> · H:{fp(cur["dh"], symbol)} L:{fp(cur["dl"], symbol)}</div></div>'
-        f'<div class="cd"><div class="lb">Setup · {near_note}</div><div class="vl-sm"><span class="{zone_cls}">{zone_txt}</span></div><div class="sb">{cur["candle"]}</div></div></div>'
+        f'<div class="cd"><div class="lb">Setup · {near_note}</div><div class="vl-sm"><span class="{zone_cls}">{zone_txt}</span></div><div class="sb">{cur["candle"]}</div></div></div>',
+        unsafe_allow_html=True,
+    )
+
+    # Live floating mid-strip (non-blocking: cards aur CE/PE ke beech)
+    render_mid_feed(folder, pick, symbol)
+
+    st.markdown(
         f'<div class="g2">'
         f'<div class="cd"><div class="lb">CE Target (1:1.5 / 1:2)</div><div class="vl-sm" style="color:#00d09c">{fp(ce_t1, symbol)} / {fp(ce_t2, symbol)}</div><div class="sb">Strike: {ce_strike}</div></div>'
         f'<div class="cd"><div class="lb">PE Target (1:1.5 / 1:2)</div><div class="vl-sm" style="color:#ff7b5f">{fp(pe_t1, symbol)} / {fp(pe_t2, symbol)}</div><div class="sb">Strike: {pe_strike}</div></div></div>',
@@ -1167,7 +1171,6 @@ def render_terminal():
     st.selectbox("Setup Tag", SETUP_TAGS, key="sel_setup", label_visibility="collapsed")
     ref_sec = {"⚡ 15s": 15, "⚡ 30s": 30, "⚡ 60s": 60, "Off": 0}[ref_opt]
     run_live_section(lambda: render_terminal_live(folder, pick, symbol, exec_tf, ref_sec), ref_sec)
-    render_news_ticker(folder, pick, symbol)
 
 def render_oi():
     if not UP_TOK:
