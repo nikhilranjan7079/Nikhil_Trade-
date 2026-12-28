@@ -249,7 +249,6 @@ div[data-testid="element-container"]:has(.btn-exit) {{
 /* Force true horizontal rows on mobile */
 div[data-testid="stHorizontalBlock"]:has(.row-2),
 div[data-testid="stHorizontalBlock"]:has(.row-3t),
-div[data-testid="stHorizontalBlock"]:has(.row-3e),
 div[data-testid="stHorizontalBlock"]:has(.row-hdr) {{
   display: flex !important;
   flex-direction: row !important;
@@ -257,6 +256,15 @@ div[data-testid="stHorizontalBlock"]:has(.row-hdr) {{
   align-items: center !important;
   gap: 6px !important;
   margin: 0 !important;
+}}
+div[data-testid="stHorizontalBlock"]:has(.row-3e) {{
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin: 8px 0 4px 0 !important;
+  padding-top: 2px !important;
 }}
 div[data-testid="stHorizontalBlock"]:has(.row-2) > div[data-testid="stColumn"],
 div[data-testid="stHorizontalBlock"]:has(.row-2) > div[data-testid="column"] {{
