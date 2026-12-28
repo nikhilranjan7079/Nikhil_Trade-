@@ -4,8 +4,8 @@
     "date": "2026-12-28",
     "entry_dt": "2026-12-28T18:01:05.793722+05:30",
     "entry_time": "18:01:05",
-    "exit_time": "-",
-    "duration": "Running",
+    "exit_time": "18:03:35",
+    "duration": "2m 29s",
     "asset": "NIFTY 50",
     "symbol": "^NSEI",
     "tf": "5m",
@@ -16,10 +16,10 @@
     "est_prem": 132.5,
     "capital": 9938.0,
     "entry": 25351.9,
-    "exit": "-",
+    "exit": 25351.9,
     "target_rs": 2000.0,
     "sl_rs": 1000.0,
-    "status": "OPEN",
+    "status": "EXIT",
     "pnl": 0.0
   },
   {
