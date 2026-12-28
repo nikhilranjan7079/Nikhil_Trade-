@@ -13,6 +13,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import requests
 import streamlit as st
+import streamlit.components.v1 as components
 import yfinance as yf
 
 st.set_page_config(page_title="Nikhil Scalp Pro", page_icon="⚡", layout="wide")
@@ -64,8 +65,14 @@ TV_MAP = {
     "CL=F": "NYMEX:CL1!",
     "BZ=F": "TVC:UKOIL",
     "NG=F": "NYMEX:NG1!",
+    "HG=F": "COMEX:HG1!",
     "BTC-USD": "BINANCE:BTCUSDT",
     "ETH-USD": "BINANCE:ETHUSDT",
+    "SOL-USD": "BINANCE:SOLUSDT",
+    "BNB-USD": "BINANCE:BNBUSDT",
+    "XRP-USD": "BINANCE:XRPUSDT",
+    "DOGE-USD": "BINANCE:DOGEUSDT",
+    "ADA-USD": "BINANCE:ADAUSDT",
 }
 UP_IDX = {
     "NIFTY 50": ("NSE_INDEX|Nifty 50", "current_week", 50, "^NSEI"),
@@ -1053,6 +1060,46 @@ def render_live_chart(df, p, symbol, pp=None):
     )
     st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
 
+def render_tv_chart(symbol, exec_tf):
+    tv_sym = TV_MAP.get(symbol)
+    if not tv_sym:
+        if symbol.endswith(".NS"):
+            tv_sym = "NSE:" + symbol.replace(".NS", "")
+        elif symbol.endswith(".BO"):
+            tv_sym = "BSE:" + symbol.replace(".BO", "")
+        elif symbol.endswith("=X"):
+            tv_sym = "FX_IDC:" + symbol.replace("=X", "")
+        else:
+            tv_sym = symbol
+
+    tf_map = {"1m": "1", "5m": "5", "15m": "15", "1h": "60", "1d": "D"}
+    itv = tf_map.get(exec_tf, "5")
+
+    html_code = f"""
+    <div class="tradingview-widget-container" style="height:230px;width:100%;border-radius:10px;overflow:hidden;">
+      <div id="tv_chart" style="height:230px;width:100%;"></div>
+      <script src="https://s3.tradingview.com/tv.js"></script>
+      <script>
+        new TradingView.widget({{
+          "autosize": true,
+          "symbol": "{tv_sym}",
+          "interval": "{itv}",
+          "timezone": "Asia/Kolkata",
+          "theme": "dark",
+          "style": "1",
+          "locale": "en",
+          "backgroundColor": "#111827",
+          "gridColor": "#1f2937",
+          "hide_top_toolbar": true,
+          "hide_legend": true,
+          "save_image": false,
+          "container_id": "tv_chart"
+        }});
+      </script>
+    </div>
+    """
+    components.html(html_code, height=235)
+
 def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
     per = "5d" if exec_tf in ("1m", "5m") else ("1mo" if exec_tf == "15m" else "6mo")
     df = fetch(symbol, per, exec_tf)
@@ -1132,9 +1179,12 @@ def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
         unsafe_allow_html=True,
     )
 
-    # Live floating mid-strip + live candlestick chart
+    # Live floating mid-strip + Auto-switched live chart (India = Plotly, Others = TradingView)
     render_mid_feed(folder, pick, symbol)
-    render_live_chart(df, p, symbol, pp)
+    if folder == "India":
+        render_live_chart(df, p, symbol, pp)
+    else:
+        render_tv_chart(symbol, exec_tf)
 
     st.markdown(
         f'<div class="g2">'
