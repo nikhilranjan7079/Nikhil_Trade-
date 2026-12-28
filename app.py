@@ -1,8 +1,12 @@
 import base64
 import csv
+import html
 import io
 import json
 import os
+import re
+import urllib.parse
+import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 import numpy as np
 import pandas as pd
@@ -28,6 +32,8 @@ DEFAULTS = {
     "sel_ref": "⚡ 15s",
     "sel_lot": 1,
     "sel_setup": "Support S/R",
+    "news_idx": 0,
+    "news_last_key": "",
 }
 for k, v in DEFAULTS.items():
     if k not in st.session_state:
@@ -98,6 +104,26 @@ FOLDERS = {
         "Gold": "GC=F", "Silver": "SI=F", "WTI Crude Oil": "CL=F",
         "Brent Crude": "BZ=F", "Natural Gas": "NG=F", "Copper": "HG=F", "Custom": "",
     },
+}
+
+NEWS_QUERIES = {
+    "NIFTY 50": "Nifty 50 India stock market",
+    "BANKNIFTY": "Bank Nifty India banking stocks",
+    "FINNIFTY": "FinNifty NSE India",
+    "MIDCPNIFTY": "Nifty Midcap India stocks",
+    "SENSEX": "BSE Sensex India stock market",
+    "USD/INR": "USD INR rupee forex India",
+    "GBP/INR": "GBP INR rupee forex India",
+    "EUR/INR": "EUR INR rupee forex India",
+    "JPY/INR": "JPY INR rupee forex India",
+    "BTC/USD": "Bitcoin BTC crypto market",
+    "ETH/USD": "Ethereum ETH crypto market",
+    "Gold": "Gold price MCX COMEX bullion",
+    "Silver": "Silver price MCX COMEX",
+    "WTI Crude Oil": "WTI crude oil prices",
+    "Brent Crude": "Brent crude oil prices",
+    "Natural Gas": "Natural gas prices MCX",
+    "Copper": "Copper prices commodities",
 }
 
 ASSET_BADGES = {
@@ -259,7 +285,7 @@ html, body, .stApp {{
   font-variant-numeric: tabular-nums !important;
 }}
 .block-container {{
-  padding: 0.35rem 0.55rem 4.8rem !important;
+  padding: 0.35rem 0.55rem 7.2rem !important;
   max-width: 780px !important;
 }}
 header[data-testid="stHeader"],
@@ -367,6 +393,57 @@ div[data-testid="stHorizontalBlock"]:has(.row-3e) > div:nth-child(3) {{ flex: 1 
 
 div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(1) {{ flex: 0 0 82% !important; }}
 div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(2) {{ flex: 1 1 0 !important; }}
+
+/* Floating stock news bar above bottom nav */
+.news-float {{
+  position: fixed !important;
+  bottom: calc(60px + env(safe-area-inset-bottom)) !important;
+  left: 10px !important;
+  right: 10px !important;
+  z-index: 9990 !important;
+  background: rgba(17, 24, 39, 0.96) !important;
+  backdrop-filter: blur(14px) !important;
+  border: 1px solid #26334d !important;
+  border-radius: 10px !important;
+  padding: 6px 10px !important;
+  font-size: 11px !important;
+  line-height: 1.28 !important;
+  color: #e2e8f0 !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45) !important;
+}}
+.news-row {{
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+}}
+.news-tag {{
+  flex: 0 0 auto;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #00d09c;
+  background: rgba(0, 208, 156, 0.14);
+  border: 1px solid rgba(0, 208, 156, 0.35);
+  border-radius: 5px;
+  padding: 1px 6px;
+}}
+.news-txt {{
+  flex: 1 1 auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}}
+.news-txt a {{
+  color: #f8fafc !important;
+  text-decoration: none !important;
+}}
+.news-cnt {{
+  flex: 0 0 auto;
+  font-size: 9.5px;
+  color: #94a3b8;
+  font-weight: 700;
+}}
 
 /* Fixed native-style bottom navigation bar */
 div[data-testid="stHorizontalBlock"]:has(.nav-pin) {{
@@ -712,6 +789,53 @@ def fetch(sym, per, itv):
     except Exception:
         return pd.DataFrame()
 
+@st.cache_data(ttl=55)
+def fetch_stock_news(folder, pick, symbol):
+    items = []
+    seen = set()
+    kw = re.sub(r"\.(NS|BO|=X|-USD|=F)$", "", symbol.upper())
+    terms = {pick.lower(), kw.lower()} if kw else {pick.lower()}
+
+    try:
+        raw_news = yf.Ticker(symbol).news or []
+        for n in raw_news:
+            content = n.get("content") or n
+            title = (content.get("title") or n.get("title") or "").strip()
+            link = ((content.get("canonicalUrl") or {}).get("url") or content.get("url") or n.get("link") or "").strip()
+            if not title or title in seen:
+                continue
+            tl = title.lower()
+            if folder != "India" or any(t and t in tl for t in terms):
+                seen.add(title)
+                items.append({"title": title, "link": link})
+    except Exception:
+        pass
+
+    if len(items) < 4:
+        q = NEWS_QUERIES.get(pick)
+        if not q:
+            q = f"{pick} stock news India" if folder == "India" else f"{pick} market news"
+        encoded = urllib.parse.quote_plus(q)
+        hl = "en-IN&gl=IN&ceid=IN:en" if folder in ("India", "Indian Forex") else "en-US&gl=US&ceid=US:en"
+        rss_url = f"https://news.google.com/rss/search?q={encoded}&hl={hl}"
+        try:
+            r = requests.get(rss_url, timeout=8)
+            if r.status_code == 200:
+                root = ET.fromstring(r.text)
+                for node in root.findall(".//item")[:10]:
+                    title = (node.findtext("title") or "").strip()
+                    link = (node.findtext("link") or "").strip()
+                    title = re.sub(r"\s+-\s+[^-]+$", "", title).strip()
+                    if title and title not in seen:
+                        seen.add(title)
+                        items.append({"title": title, "link": link})
+        except Exception:
+            pass
+
+    if not items:
+        items.append({"title": f"{pick} live news feed updating...", "link": ""})
+    return items[:8]
+
 @st.cache_data(ttl=10)
 def fetch_oi(ikey, exp_date):
     if not UP_TOK:
@@ -864,6 +988,38 @@ def run_live_section(fn, ref_sec):
     else:
         fn()
 
+def _news_ticker_body(folder, pick, symbol):
+    key = f"{folder}:{pick}:{symbol}"
+    items = fetch_stock_news(folder, pick, symbol)
+    if st.session_state.get("news_last_key") != key:
+        st.session_state["news_last_key"] = key
+        st.session_state["news_idx"] = 0
+    else:
+        st.session_state["news_idx"] = (st.session_state.get("news_idx", 0) + 1) % max(1, len(items))
+    cur_n = items[st.session_state["news_idx"] % len(items)]
+    title_e = html.escape(cur_n["title"])
+    pick_e = html.escape(pick)
+    idx_lbl = f"{(st.session_state['news_idx'] % len(items)) + 1}/{len(items)}"
+    if cur_n.get("link"):
+        lnk_e = html.escape(cur_n["link"], quote=True)
+        txt_h = f'<a href="{lnk_e}" target="_blank">{title_e}</a>'
+    else:
+        txt_h = title_e
+    st.markdown(
+        f'<div class="news-float"><div class="news-row">'
+        f'<span class="news-tag">{pick_e}</span>'
+        f'<span class="news-txt">{txt_h}</span>'
+        f'<span class="news-cnt">{idx_lbl} · 60s</span>'
+        f'</div></div>',
+        unsafe_allow_html=True,
+    )
+
+def render_news_ticker(folder, pick, symbol):
+    if hasattr(st, "fragment"):
+        st.fragment(run_every="60s")(_news_ticker_body)(folder, pick, symbol)
+    else:
+        _news_ticker_body(folder, pick, symbol)
+
 def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
     per = "5d" if exec_tf in ("1m", "5m") else ("1mo" if exec_tf == "15m" else "6mo")
     df = fetch(symbol, per, exec_tf)
@@ -1011,6 +1167,7 @@ def render_terminal():
     st.selectbox("Setup Tag", SETUP_TAGS, key="sel_setup", label_visibility="collapsed")
     ref_sec = {"⚡ 15s": 15, "⚡ 30s": 30, "⚡ 60s": 60, "Off": 0}[ref_opt]
     run_live_section(lambda: render_terminal_live(folder, pick, symbol, exec_tf, ref_sec), ref_sec)
+    render_news_ticker(folder, pick, symbol)
 
 def render_oi():
     if not UP_TOK:
