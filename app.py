@@ -1171,4 +1171,42 @@ def render_journal():
                         unsafe_allow_html=True,
                     )
                     csv_rows.append({
-                        "ID": t["id"], "Date": t["date"], "Entry": t["entry_time"], "Exit": t["exit
+                        "ID": t["id"], "Date": t["date"], "Entry": t["entry_time"], "Exit": t["exit_time"],
+                        "Dur": t["duration"], "Asset": t["asset"], "Strike": t.get("strike", "SPOT"),
+                        "Setup": t.get("setup", ""), "Lot": t["lot"], "Spot": t["entry"],
+                        "Exit Spot": t.get("exit", "-"), "Status": t["status"],
+                        "Gross": grs_v, "Tax 20%": tax_v, "Net PnL": net_v,
+                    })
+                buf = io.StringIO()
+                w = csv.DictWriter(buf, fieldnames=list(csv_rows[0].keys()))
+                w.writeheader()
+                w.writerows(csv_rows)
+                st.download_button("⬇️ Download CSV", buf.getvalue(), file_name="trade_history_net.csv", mime="text/csv")
+            else:
+                st.caption("Is filter mein koi trade nahi hai.")
+        else:
+            st.caption("Abhi history clean hai. Kal se jo bhi trade exit karoge wo yahan save hoga.")
+
+pg = st.session_state["page"]
+if pg == "Terminal":
+    render_terminal()
+elif pg == "OI Chart":
+    render_oi()
+else:
+    render_journal()
+
+# Fixed horizontal 3-tab bottom navigation bar
+n1, n2, n3 = st.columns(3)
+with n1:
+    st.markdown('<span class="nav-pin"></span>', unsafe_allow_html=True)
+    if st.button("⚡ Desk", type="primary" if pg == "Terminal" else "secondary", key="nav_desk"):
+        st.session_state["page"] = "Terminal"
+        st.rerun()
+with n2:
+    if st.button("📊 OI", type="primary" if pg == "OI Chart" else "secondary", key="nav_oi"):
+        st.session_state["page"] = "OI Chart"
+        st.rerun()
+with n3:
+    if st.button("📒 Log", type="primary" if pg == "Journal" else "secondary", key="nav_log"):
+        st.session_state["page"] = "Journal"
+        st.rerun()
