@@ -267,16 +267,37 @@ def analyze(df, intra=True):
         "lt": df.index[-1].strftime("%d-%b %H:%M" if intra else "%d-%b"),
     }
 
-def symbol_stats(sym):
+def floating_pnl(trade, cur_spot):
+    entry = float(trade.get("entry") or 0)
+    if entry <= 0 or not cur_spot:
+        return 0.0, 0.0
+    side = trade.get("side", "BUY CE")
+    pts = (float(cur_spot) - entry) if side == "BUY CE" else (entry - float(cur_spot))
+    lot = LOT_SIZE.get(trade.get("symbol", ""), 1)
+    delta_proxy = 0.55 if "Safe" in str(trade.get("strike_mode", "")) else (0.35 if "Spike" in str(trade.get("strike_mode", "")) else 0.50)
+    raw_pnl = pts * lot * delta_proxy if trade.get("symbol") in LOT_SIZE else pts
+    cap_tgt = float(st.session_state["target_rs"])
+    cap_sl = -abs(float(st.session_state["risk_rs"]))
+    clamped = max(cap_sl, min(cap_tgt, raw_pnl))
+    return round(pts, 2), round(clamped, 0)
+
+def symbol_stats(sym, spot_map=None):
     today_s = datetime.now(IST).strftime("%Y-%m-%d")
     tt = [t for t in st.session_state["trades"] if t["date"] == today_s and t["symbol"] == sym]
-    pnl = sum(float(t["pnl"]) for t in tt)
-    open_cnt = sum(1 for t in tt if t["status"] == "OPEN")
-    return tt, pnl, open_cnt
+    realized = sum(float(t["pnl"]) for t in tt if t["status"] != "OPEN")
+    floating = 0.0
+    open_cnt = 0
+    for t in tt:
+        if t["status"] == "OPEN":
+            open_cnt += 1
+            sp = (spot_map or {}).get(sym, t["entry"])
+            _, fpnl = floating_pnl(t, sp)
+            floating += fpnl
+    return tt, realized, floating, open_cnt
 
 def is_locked(sym):
-    tt, pnl, _ = symbol_stats(sym)
-    return len(tt) >= int(st.session_state["max_trades_day"]) or pnl <= -abs(float(st.session_state["max_loss_day"]))
+    tt, realized, _, _ = symbol_stats(sym)
+    return len(tt) >= int(st.session_state["max_trades_day"]) or realized <= -abs(float(st.session_state["max_loss_day"]))
 
 def create_trade(pick_name, sym, sig_5m, price, atr, vix_val=None, high_vol=False, strong_mtf=False):
     now_dt = datetime.now(IST)
@@ -300,6 +321,8 @@ def create_trade(pick_name, sym, sig_5m, price, atr, vix_val=None, high_vol=Fals
         "capital": capital,
         "entry": round(float(price), 2),
         "exit": "-",
+        "target_rs": float(st.session_state["target_rs"]),
+        "sl_rs": abs(float(st.session_state["risk_rs"])),
         "status": "OPEN",
         "pnl": 0.0,
     }
@@ -309,7 +332,7 @@ def create_trade(pick_name, sym, sig_5m, price, atr, vix_val=None, high_vol=Fals
 def maybe_auto_log_5m(pick_name, sym, sig_5m, price, bar_lbl, atr, vix_val=None, high_vol=False, strong_mtf=False):
     if not st.session_state["auto_log_5m"] or sig_5m not in ("BUY", "SELL"):
         return
-    _, _, open_cnt = symbol_stats(sym)
+    _, _, _, open_cnt = symbol_stats(sym)
     if is_locked(sym) or open_cnt > 0:
         return
     key = f"{bar_lbl}|{sig_5m}"
@@ -319,27 +342,30 @@ def maybe_auto_log_5m(pick_name, sym, sig_5m, price, bar_lbl, atr, vix_val=None,
     st.session_state["last_5m_sig"][sym] = key
 
 def run_bg_index_scan(vix_val):
+    spots = {}
     if not st.session_state["auto_log_5m"] or not st.session_state["bg_scan_indices"]:
-        return
+        return spots
     hv = vix_val is not None and vix_val >= 18
     for idx_name, idx_sym in AUTO_INDEX_LOGS:
-        _, _, open_cnt = symbol_stats(idx_sym)
-        if is_locked(idx_sym) or open_cnt > 0:
-            continue
         df5 = fetch(idx_sym, "5d", "5m")
         inf5 = analyze(df5, True)
-        if not inf5 or inf5.get("sig") not in ("BUY", "SELL"):
+        if inf5:
+            spots[idx_sym] = inf5["p"]
+        _, _, _, open_cnt = symbol_stats(idx_sym)
+        if is_locked(idx_sym) or open_cnt > 0 or not inf5 or inf5.get("sig") not in ("BUY", "SELL"):
             continue
         df15 = fetch(idx_sym, "1mo", "15m")
         inf15 = analyze(df15, True)
         strong_mtf = bool(inf15 and inf15.get("sig") == inf5.get("sig"))
         maybe_auto_log_5m(idx_name, idx_sym, inf5["sig"], inf5["p"], inf5["lt"], inf5["atr"], vix_val, high_vol=hv, strong_mtf=strong_mtf)
+    return spots
 
-def close_trade(tid, outcome):
+def exit_trade(tid, outcome, cur_spot=None, live_pnl=0.0):
     now_dt = datetime.now(IST)
     for t in st.session_state["trades"]:
         if t["id"] == tid and t["status"] == "OPEN":
             t["exit_time"] = now_dt.strftime("%H:%M:%S")
+            t["exit"] = round(float(cur_spot), 2) if cur_spot else t["entry"]
             try:
                 sec = max(1, int((now_dt - datetime.fromisoformat(t["entry_dt"])).total_seconds()))
                 t["duration"] = f"{sec // 60}m {sec % 60}s"
@@ -347,10 +373,13 @@ def close_trade(tid, outcome):
                 t["duration"] = "Closed"
             if outcome == "WIN":
                 t["status"] = "WIN"
-                t["pnl"] = float(st.session_state["target_rs"])
-            else:
+                t["pnl"] = float(t.get("target_rs", st.session_state["target_rs"]))
+            elif outcome == "LOSS":
                 t["status"] = "LOSS"
-                t["pnl"] = -abs(float(st.session_state["risk_rs"]))
+                t["pnl"] = -abs(float(t.get("sl_rs", st.session_state["risk_rs"])))
+            else:
+                t["status"] = "EXIT"
+                t["pnl"] = float(live_pnl)
             sync_trade_to_sheet(t)
             break
 
@@ -403,16 +432,17 @@ def render_terminal():
     if inf5:
         strong_5m = (inf5["sig"] == "BUY" and bc >= 4) or (inf5["sig"] == "SELL" and sc >= 4)
         maybe_auto_log_5m(pick, symbol, inf5["sig"], inf5["p"], inf5["lt"], inf5["atr"], vix_val, high_vol=hv, strong_mtf=strong_5m)
-    run_bg_index_scan(vix_val)
+    spots = run_bg_index_scan(vix_val)
+    spots[symbol] = p
 
     now_s = datetime.now(IST).strftime("%H:%M:%S IST")
     tv_s = TV_MAP.get(symbol, ("NSE:" + symbol.replace(".NS", "") if symbol.endswith(".NS") else ""))
     tv_lnk = f'<a href="https://www.tradingview.com/chart/?symbol={tv_s}" target="_blank">Chart ↗</a>' if tv_s else '<a href="https://www.tradingview.com/chart/" target="_blank">TV ↗</a>'
     dot = '<span class="pulse"></span>' if ref_sec else ""
-    nt, _, _ = symbol_stats("^NSEI")
-    bt, _, _ = symbol_stats("^NSEBANK")
+    nt, n_real, n_flt, _ = symbol_stats("^NSEI", spots)
+    bt, b_real, b_flt, _ = symbol_stats("^NSEBANK", spots)
     cap_d = int(st.session_state["max_trades_day"])
-    st.markdown(f'<div class="bar"><span>{dot}<b>{pick}</b> · {exec_tf} · {now_s} · N:{len(nt)}/{cap_d} BN:{len(bt)}/{cap_d}</span>{tv_lnk}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="bar"><span>{dot}<b>{pick}</b> · {exec_tf} · {now_s} · N:{len(nt)}/{cap_d}({n_real+n_flt:+.0f}) BN:{len(bt)}/{cap_d}({b_real+b_flt:+.0f})</span>{tv_lnk}</div>', unsafe_allow_html=True)
 
     ddf = dfs.get("1d", pd.DataFrame())
     pdh = pdl = pp = r1 = r2 = r3 = s1 = s2 = s3 = None
@@ -528,40 +558,56 @@ def render_setup():
 def render_journal():
     vix_df = fetch("^INDIAVIX", "5d", "1d")
     vix_val = float(vix_df["Close"].iloc[-1]) if not vix_df.empty else None
-    run_bg_index_scan(vix_val)
+    spots = run_bg_index_scan(vix_val)
+    for _, sym in AUTO_INDEX_LOGS:
+        if sym not in spots:
+            df_tmp = fetch(sym, "2d", "5m")
+            if not df_tmp.empty:
+                spots[sym] = float(df_tmp["Close"].iloc[-1])
 
     cap_d = int(st.session_state["max_trades_day"])
-    nt, n_pnl, n_open = symbol_stats("^NSEI")
-    bt, b_pnl, b_open = symbol_stats("^NSEBANK")
+    nt, n_real, n_flt, n_open = symbol_stats("^NSEI", spots)
+    bt, b_real, b_flt, b_open = symbol_stats("^NSEBANK", spots)
     all_t = st.session_state["trades"]
-    tot_pnl = sum(float(t["pnl"]) for t in all_t)
+    tot_real = sum(float(t["pnl"]) for t in all_t if t["status"] != "OPEN")
+    tot_flt = sum(floating_pnl(t, spots.get(t["symbol"], t["entry"]))[1] for t in all_t if t["status"] == "OPEN")
+    tot_pnl = tot_real + tot_flt
     wins = sum(1 for t in all_t if t["status"] == "WIN")
     losses = sum(1 for t in all_t if t["status"] == "LOSS")
 
     st.markdown(
         f'<div class="g4">'
-        f'<div class="cd"><div class="lb">NIFTY 50 Today</div><div class="vl">{len(nt)} / {cap_d}</div><div class="sb">{"LOCKED" if is_locked("^NSEI") else f"Open:{n_open}"} · ₹{n_pnl:+.0f}</div></div>'
-        f'<div class="cd"><div class="lb">BANKNIFTY Today</div><div class="vl">{len(bt)} / {cap_d}</div><div class="sb">{"LOCKED" if is_locked("^NSEBANK") else f"Open:{b_open}"} · ₹{b_pnl:+.0f}</div></div>'
-        f'<div class="cd"><div class="lb">Total P&L</div><div class="vl" style="color:{"#4ade80" if tot_pnl >= 0 else "#f87171"}">₹{tot_pnl:+.0f}</div><div class="sb">W:{wins} · L:{losses}</div></div>'
+        f'<div class="cd"><div class="lb">NIFTY 50 Today</div><div class="vl">{len(nt)} / {cap_d}</div><div class="sb">{"LOCKED" if is_locked("^NSEI") else f"Open:{n_open}"} · ₹{n_real+n_flt:+.0f}</div></div>'
+        f'<div class="cd"><div class="lb">BANKNIFTY Today</div><div class="vl">{len(bt)} / {cap_d}</div><div class="sb">{"LOCKED" if is_locked("^NSEBANK") else f"Open:{b_open}"} · ₹{b_real+b_flt:+.0f}</div></div>'
+        f'<div class="cd"><div class="lb">Live + Closed P&L</div><div class="vl" style="color:{"#4ade80" if tot_pnl >= 0 else "#f87171"}">₹{tot_pnl:+.0f}</div><div class="sb">Flt: ₹{tot_flt:+.0f} · W:{wins} L:{losses}</div></div>'
         f'<div class="cd"><div class="lb">RR Rule</div><div class="vl">1 : {float(st.session_state["target_rs"]) / max(float(st.session_state["risk_rs"]), 1):.1f}</div><div class="sb">SL -₹{int(st.session_state["risk_rs"])} / +₹{int(st.session_state["target_rs"])}</div></div></div>',
         unsafe_allow_html=True,
     )
 
     open_trades = [t for t in all_t if t["status"] == "OPEN"]
     if open_trades:
-        lt = open_trades[-1]
-        st.info(f"Latest Open #{lt['id']}: **{lt['asset']} · {lt.get('strike', lt['side'])}** ({lt.get('strike_mode', 'ATM')}) @ Spot {lt['entry']} | ~Prem ₹{lt.get('est_prem', '-')} | ~Cap ₹{lt.get('capital', '-')}")
-        b1, b2, b3 = st.columns(3)
-        if b1.button(f"✅ Target (+₹{int(st.session_state['target_rs'])})", use_container_width=True):
-            close_trade(lt["id"], "WIN")
-            st.rerun()
-        if b2.button(f"❌ SL (-₹{int(st.session_state['risk_rs'])})", use_container_width=True):
-            close_trade(lt["id"], "LOSS")
-            st.rerun()
-        if b3.button("🔄 Scan Now", use_container_width=True):
-            st.cache_data.clear()
-            run_bg_index_scan(vix_val)
-            st.rerun()
+        for lt in reversed(open_trades[-3:]):
+            cur_sp = spots.get(lt["symbol"], lt["entry"])
+            pts, fpnl = floating_pnl(lt, cur_sp)
+            tgt_v = float(lt.get("target_rs", st.session_state["target_rs"]))
+            sl_v = abs(float(lt.get("sl_rs", st.session_state["risk_rs"])))
+            clr = "#4ade80" if fpnl >= 0 else "#f87171"
+            st.markdown(
+                f'<div class="cd"><div class="lb">OPEN #{lt["id"]} · {lt["asset"]} · {lt.get("strike", lt["side"])}</div>'
+                f'<div class="vl" style="color:{clr}">Live P&L: ₹{fpnl:+.0f} <span style="font-size:12px;color:#cbd5e1">({pts:+.1f} pts)</span></div>'
+                f'<div class="sb">Entry {lt["entry"]} → Spot {cur_sp:.2f} · Target +₹{int(tgt_v)} · SL -₹{int(sl_v)} · ~Prem ₹{lt.get("est_prem", "-")}</div></div>',
+                unsafe_allow_html=True,
+            )
+            b1, b2, b3 = st.columns(3)
+            if b1.button(f"✅ Target (+₹{int(tgt_v)})", key=f"win_{lt['id']}", use_container_width=True):
+                exit_trade(lt["id"], "WIN", cur_sp, tgt_v)
+                st.rerun()
+            if b2.button(f"❌ SL (-₹{int(sl_v)})", key=f"sl_{lt['id']}", use_container_width=True):
+                exit_trade(lt["id"], "LOSS", cur_sp, -sl_v)
+                st.rerun()
+            if b3.button(f"🚪 Exit (₹{fpnl:+.0f})", key=f"ex_{lt['id']}", use_container_width=True):
+                exit_trade(lt["id"], "EXIT", cur_sp, fpnl)
+                st.rerun()
     else:
         b1, b2 = st.columns(2)
         if b1.button("🔄 Scan NIFTY & BANKNIFTY", use_container_width=True):
@@ -585,18 +631,26 @@ def render_journal():
         rows_t = all_t
 
     if rows_t:
-        disp = pd.DataFrame([{
-            "ID": t["id"], "Date": t["date"], "Entry": t["entry_time"], "Exit": t["exit_time"],
-            "Dur": t["duration"], "Asset": t["asset"], "Strike": t.get("strike", "SPOT"),
-            "Mode": t.get("strike_mode", "-"), "Lot": t["lot"], "~Prem ₹": t.get("est_prem", 0),
-            "~Cap ₹": t.get("capital", 0), "Spot": t["entry"], "Status": t["status"], "P&L ₹": t["pnl"],
-        } for t in reversed(rows_t)])
+        disp_rows = []
+        for t in reversed(rows_t):
+            cur_sp = spots.get(t["symbol"], t["entry"])
+            _, fpnl = floating_pnl(t, cur_sp)
+            pnl_val = fpnl if t["status"] == "OPEN" else float(t["pnl"])
+            disp_rows.append({
+                "ID": t["id"], "Date": t["date"], "Entry": t["entry_time"], "Exit": t["exit_time"],
+                "Dur": t["duration"], "Asset": t["asset"], "Strike": t.get("strike", "SPOT"),
+                "Lot": t["lot"], "Spot": t["entry"], "Tgt ₹": int(t.get("target_rs", st.session_state["target_rs"])),
+                "SL ₹": -abs(int(t.get("sl_rs", st.session_state["risk_rs"]))),
+                "Status": t["status"], "P&L ₹": pnl_val,
+            })
+        disp = pd.DataFrame(disp_rows)
         st.dataframe(disp, hide_index=True, use_container_width=True)
         buf = io.StringIO()
         w = csv.DictWriter(buf, fieldnames=list(disp.columns))
         w.writeheader()
         w.writerows(disp.to_dict("records"))
         st.download_button("⬇️ Download CSV", buf.getvalue(), file_name="nifty_banknifty_5m_log.csv", mime="text/csv")
+        st.caption("OPEN trades ka P&L spot movement + approximate delta proxy se estimated hai; Target/SL buttons se exact 1:2 rule ya current exit lock karein.")
     else:
         st.caption("Is filter mein abhi koi 5m trade nahi hai. Auto-scan ON rakhein ya `Scan NIFTY & BANKNIFTY` dabayein.")
 
