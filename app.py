@@ -2,6 +2,7 @@ import base64
 import csv
 import io
 import os
+import time
 from datetime import datetime, timedelta, timezone
 import numpy as np
 import pandas as pd
@@ -13,13 +14,33 @@ import yfinance as yf
 st.set_page_config(page_title="Nikhil Scalp Pro", page_icon="⚡", layout="wide")
 IST = timezone(timedelta(hours=5, minutes=30))
 
-for k, v in (
-    ("oi_cw", 0.0), ("oi_pw", 0.0), ("oi_pcr", 0.0), ("oi_src", "Manual"),
-    ("risk_rs", 1000), ("target_rs", 2000), ("max_trades_day", 5),
-    ("max_loss_day", 3000), ("auto_log_5m", True), ("page", "Terminal"),
-    ("trades", []), ("last_5m_sig", ""), ("sheets_synced_ids", []),
-):
-    st.session_state.setdefault(k, v)
+DEFAULTS = {
+    "oi_cw": 0.0,
+    "oi_pw": 0.0,
+    "oi_pcr": 0.0,
+    "oi_src": "Manual",
+    "risk_rs": 1000,
+    "target_rs": 2000,
+    "max_trades_day": 5,
+    "max_loss_day": 3000,
+    "auto_log_5m": True,
+    "bg_scan_indices": True,
+    "page": "Terminal",
+    "trades": [],
+    "last_5m_sig": {},
+    "sheets_synced_ids": [],
+    "last_tick": time.time(),
+}
+for k, v in DEFAULTS.items():
+    if k not in st.session_state:
+        st.session_state[k] = v
+
+if not isinstance(st.session_state["trades"], list):
+    st.session_state["trades"] = []
+if not isinstance(st.session_state["last_5m_sig"], dict):
+    st.session_state["last_5m_sig"] = {}
+if not isinstance(st.session_state["sheets_synced_ids"], list):
+    st.session_state["sheets_synced_ids"] = []
 
 LOT_SIZE = {
     "^NSEI": 75,
@@ -28,17 +49,68 @@ LOT_SIZE = {
     "NIFTY_MID_SELECT.NS": 120,
     "^BSESN": 20,
 }
+AUTO_INDEX_LOGS = [("NIFTY 50", "^NSEI"), ("BANKNIFTY", "^NSEBANK")]
+STEPS = {"^NSEI": 50, "^NSEBANK": 100, "NIFTY_FIN_SERVICE.NS": 50, "NIFTY_MID_SELECT.NS": 25, "^BSESN": 100}
+TV_MAP = {"^NSEI": "NSE:NIFTY", "^NSEBANK": "NSE:BANKNIFTY", "^BSESN": "BSE:SENSEX"}
+UP_IDX = {
+    "NIFTY 50": ("NSE_INDEX|Nifty 50", "current_week", 50, "^NSEI"),
+    "BANKNIFTY": ("NSE_INDEX|Nifty Bank", "current_month", 100, "^NSEBANK"),
+    "FINNIFTY": ("NSE_INDEX|Nifty Fin Service", "current_month", 50, "NIFTY_FIN_SERVICE.NS"),
+    "MIDCPNIFTY": ("NSE_INDEX|NIFTY MID SELECT", "current_month", 25, "NIFTY_MID_SELECT.NS"),
+    "SENSEX": ("BSE_INDEX|SENSEX", "current_week", 100, "^BSESN"),
+}
+FOLDERS = {
+    "India": {
+        "NIFTY 50": "^NSEI", "BANKNIFTY": "^NSEBANK", "FINNIFTY": "NIFTY_FIN_SERVICE.NS",
+        "MIDCPNIFTY": "NIFTY_MID_SELECT.NS", "SENSEX": "^BSESN",
+        "RELIANCE": "RELIANCE.NS", "HDFCBANK": "HDFCBANK.NS", "ICICIBANK": "ICICIBANK.NS",
+        "SBIN": "SBIN.NS", "INFY": "INFY.NS", "TCS": "TCS.NS", "AXISBANK": "AXISBANK.NS",
+        "KOTAKBANK": "KOTAKBANK.NS", "LT": "LT.NS", "BHARTIARTL": "BHARTIARTL.NS", "ITC": "ITC.NS",
+        "BAJFINANCE": "BAJFINANCE.NS", "MARUTI": "MARUTI.NS", "SUNPHARMA": "SUNPHARMA.NS",
+        "TATASTEEL": "TATASTEEL.NS", "HINDUNILVR": "HINDUNILVR.NS", "M&M": "M&M.NS", "NTPC": "NTPC.NS",
+        "POWERGRID": "POWERGRID.NS", "WIPRO": "WIPRO.NS", "ADANIENT": "ADANIENT.NS",
+        "ADANIPORTS": "ADANIPORTS.NS", "TITAN": "TITAN.NS", "BAJAJFINSV": "BAJAJFINSV.NS",
+        "JSWSTEEL": "JSWSTEEL.NS", "HINDALCO": "HINDALCO.NS", "TRENT": "TRENT.NS",
+        "BEL": "BEL.NS", "HAL": "HAL.NS", "TMPV": "TMPV.NS", "Custom (.NS/.BO)": "",
+    },
+    "Forex": {
+        "EUR/USD": "EURUSD=X", "GBP/USD": "GBPUSD=X", "USD/JPY": "USDJPY=X", "USD/INR": "USDINR=X",
+        "AUD/USD": "AUDUSD=X", "USD/CAD": "USDCAD=X", "GBP/INR": "GBPINR=X", "EUR/INR": "EURINR=X", "Custom": "",
+    },
+    "Crypto": {
+        "BTC/USD": "BTC-USD", "ETH/USD": "ETH-USD", "SOL/USD": "SOL-USD", "BNB/USD": "BNB-USD",
+        "XRP/USD": "XRP-USD", "DOGE/USD": "DOGE-USD", "ADA/USD": "ADA-USD", "Custom": "",
+    },
+    "Oil / Gas / Metals": {
+        "WTI Crude Oil": "CL=F", "Brent Crude": "BZ=F", "Natural Gas": "NG=F",
+        "Gold": "GC=F", "Silver": "SI=F", "Copper": "HG=F", "Custom": "",
+    },
+}
+
+def get_secret(k):
+    try:
+        if k in st.secrets:
+            return str(st.secrets[k]).strip()
+    except Exception:
+        pass
+    return os.environ.get(k, "").strip()
+
+UP_TOK = get_secret("UPSTOX_ANALYTICS_TOKEN")
+GSHEET_WEBHOOK = get_secret("GSHEET_WEBHOOK_URL")
 
 def get_bg_css():
     for fn in ("bg.jpg", "bg.jpeg", "bg.png", "bg.webp"):
-        if os.path.exists(fn):
-            ext = fn.split(".")[-1].replace("jpg", "jpeg")
-            with open(fn, "rb") as f:
-                b64 = base64.b64encode(f.read()).decode()
-            return (
-                f'.stApp{{background:linear-gradient(rgba(5,9,18,.76),rgba(5,9,18,.88)),'
-                f'url("data:image/{ext};base64,{b64}") center/cover fixed no-repeat!important}}'
-            )
+        try:
+            if os.path.exists(fn):
+                ext = fn.split(".")[-1].replace("jpg", "jpeg")
+                with open(fn, "rb") as f:
+                    b64 = base64.b64encode(f.read()).decode()
+                return (
+                    f'.stApp{{background:linear-gradient(rgba(5,9,18,.76),rgba(5,9,18,.88)),'
+                    f'url("data:image/{ext};base64,{b64}") center/cover fixed no-repeat!important}}'
+                )
+        except Exception:
+            pass
     return ".stApp{background:#060a14!important}"
 
 st.markdown(f"""<style>
@@ -72,49 +144,31 @@ div.stButton>button:hover{{border-color:#3b82f6!important;color:#fff!important}}
 @media(max-width:720px){{.g4{{grid-template-columns:repeat(2,1fr)}}}}
 </style>""", unsafe_allow_html=True)
 
-def get_secret(k):
-    try:
-        if k in st.secrets:
-            return str(st.secrets[k]).strip()
-    except Exception:
-        pass
-    return os.environ.get(k, "").strip()
-
-UP_TOK = get_secret("UPSTOX_ANALYTICS_TOKEN")
-GSHEET_WEBHOOK = get_secret("GSHEET_WEBHOOK_URL")
-
-FOLDERS = {
-    "India": {
-        "NIFTY 50": "^NSEI", "BANKNIFTY": "^NSEBANK", "FINNIFTY": "NIFTY_FIN_SERVICE.NS", "MIDCPNIFTY": "NIFTY_MID_SELECT.NS", "SENSEX": "^BSESN",
-        "RELIANCE": "RELIANCE.NS", "HDFCBANK": "HDFCBANK.NS", "ICICIBANK": "ICICIBANK.NS", "SBIN": "SBIN.NS", "INFY": "INFY.NS", "TCS": "TCS.NS",
-        "AXISBANK": "AXISBANK.NS", "KOTAKBANK": "KOTAKBANK.NS", "LT": "LT.NS", "BHARTIARTL": "BHARTIARTL.NS", "ITC": "ITC.NS", "BAJFINANCE": "BAJFINANCE.NS",
-        "MARUTI": "MARUTI.NS", "SUNPHARMA": "SUNPHARMA.NS", "TATASTEEL": "TATASTEEL.NS", "HINDUNILVR": "HINDUNILVR.NS", "M&M": "M&M.NS", "NTPC": "NTPC.NS",
-        "POWERGRID": "POWERGRID.NS", "WIPRO": "WIPRO.NS", "ADANIENT": "ADANIENT.NS", "ADANIPORTS": "ADANIPORTS.NS", "TITAN": "TITAN.NS",
-        "BAJAJFINSV": "BAJAJFINSV.NS", "JSWSTEEL": "JSWSTEEL.NS", "HINDALCO": "HINDALCO.NS", "TRENT": "TRENT.NS", "BEL": "BEL.NS", "HAL": "HAL.NS", "TMPV": "TMPV.NS",
-        "Custom (.NS/.BO)": "",
-    },
-    "Forex": {"EUR/USD": "EURUSD=X", "GBP/USD": "GBPUSD=X", "USD/JPY": "USDJPY=X", "USD/INR": "USDINR=X", "AUD/USD": "AUDUSD=X", "USD/CAD": "USDCAD=X", "GBP/INR": "GBPINR=X", "EUR/INR": "EURINR=X", "Custom": ""},
-    "Crypto": {"BTC/USD": "BTC-USD", "ETH/USD": "ETH-USD", "SOL/USD": "SOL-USD", "BNB/USD": "BNB-USD", "XRP/USD": "XRP-USD", "DOGE/USD": "DOGE-USD", "ADA/USD": "ADA-USD", "Custom": ""},
-    "Oil / Gas / Metals": {"WTI Crude Oil": "CL=F", "Brent Crude": "BZ=F", "Natural Gas": "NG=F", "Gold": "GC=F", "Silver": "SI=F", "Copper": "HG=F", "Custom": ""},
-}
-STEPS = {"^NSEI": 50, "^NSEBANK": 100, "NIFTY_FIN_SERVICE.NS": 50, "NIFTY_MID_SELECT.NS": 25, "^BSESN": 100}
-TV_MAP = {"^NSEI": "NSE:NIFTY", "^NSEBANK": "NSE:BANKNIFTY", "^BSESN": "BSE:SENSEX"}
-UP_IDX = {
-    "NIFTY 50": ("NSE_INDEX|Nifty 50", "current_week", 50, "^NSEI"),
-    "BANKNIFTY": ("NSE_INDEX|Nifty Bank", "current_month", 100, "^NSEBANK"),
-    "FINNIFTY": ("NSE_INDEX|Nifty Fin Service", "current_month", 50, "NIFTY_FIN_SERVICE.NS"),
-    "MIDCPNIFTY": ("NSE_INDEX|NIFTY MID SELECT", "current_month", 25, "NIFTY_MID_SELECT.NS"),
-    "SENSEX": ("BSE_INDEX|SENSEX", "current_week", 100, "^BSESN"),
-}
-
 def fp(v, sym):
-    if v is None or (isinstance(v, float) and np.isnan(v)):
+    if v is None or (isinstance(v, float) and (np.isnan(v) or np.isinf(v))):
         return "N/A"
     if sym in ("EURUSD=X", "GBPUSD=X", "AUDUSD=X", "USDCAD=X", "XRP-USD", "DOGE-USD", "ADA-USD"):
         return f"{v:.4f}"
     if sym in ("USDJPY=X", "USDINR=X", "GBPINR=X", "EURINR=X"):
         return f"{v:.3f}"
     return f"{v:.2f}"
+
+def pick_strike(sym, spot, sig, high_vol=False, strong_mtf=False):
+    if sym not in STEPS or not spot:
+        return "SPOT", "SPOT", "SPOT"
+    step = STEPS[sym]
+    atm = int(round(float(spot) / step) * step)
+    if sig == "SELL":
+        safe = f"{atm + step} PE" if high_vol else f"{atm} PE"
+        spike = f"{atm - step} PE" if (strong_mtf and not high_vol) else f"{atm} PE"
+        mode = "OTM-1 Spike" if (strong_mtf and not high_vol) else ("ITM-1 Safe" if high_vol else "ATM Gamma")
+        return spike, safe, mode
+    if sig == "BUY":
+        safe = f"{atm - step} CE" if high_vol else f"{atm} CE"
+        spike = f"{atm + step} CE" if (strong_mtf and not high_vol) else f"{atm} CE"
+        mode = "OTM-1 Spike" if (strong_mtf and not high_vol) else ("ITM-1 Safe" if high_vol else "ATM Gamma")
+        return spike, safe, mode
+    return f"{atm} CE/PE", f"{atm} CE/PE", "Wait"
 
 def est_option_capital(sym, spot, atr, vix_val=None):
     lot = LOT_SIZE.get(sym, 1)
@@ -131,13 +185,13 @@ def sync_trade_to_sheet(trade):
     if tag in st.session_state["sheets_synced_ids"]:
         return
     try:
-        r = requests.post(GSHEET_WEBHOOK, json=trade, timeout=8)
+        r = requests.post(GSHEET_WEBHOOK, json=trade, timeout=6)
         if r.status_code in (200, 201, 204):
             st.session_state["sheets_synced_ids"].append(tag)
     except Exception:
         pass
 
-@st.cache_data(ttl=10)
+@st.cache_data(ttl=20)
 def fetch(sym, per, itv):
     try:
         df = yf.download(sym, period=per, interval=itv, progress=False, auto_adjust=False)
@@ -145,20 +199,23 @@ def fetch(sym, per, itv):
             return pd.DataFrame()
         if isinstance(df.columns, pd.MultiIndex):
             df.columns = df.columns.get_level_values(0)
-        df = df.dropna(subset=["Open", "High", "Low", "Close"]).copy()
+        needed = [c for c in ("Open", "High", "Low", "Close") if c in df.columns]
+        if len(needed) < 4:
+            return pd.DataFrame()
+        df = df.dropna(subset=needed).copy()
         df = df[~df.index.duplicated(keep="last")].sort_index()
         df.index = df.index.tz_localize("UTC").tz_convert("Asia/Kolkata") if df.index.tz is None else df.index.tz_convert("Asia/Kolkata")
         return df
     except Exception:
         return pd.DataFrame()
 
-@st.cache_data(ttl=12)
+@st.cache_data(ttl=20)
 def fetch_oi(ikey, exp_date):
     if not UP_TOK:
         return pd.DataFrame(), 0.0, "", "Token missing"
     hdr = {"Accept": "application/json", "Authorization": f"Bearer {UP_TOK}"}
     try:
-        r = requests.get("https://api.upstox.com/v2/option/chain", params={"instrument_key": ikey, "expiry_date": exp_date}, headers=hdr, timeout=15)
+        r = requests.get("https://api.upstox.com/v2/option/chain", params={"instrument_key": ikey, "expiry_date": exp_date}, headers=hdr, timeout=12)
         if r.status_code != 200:
             return pd.DataFrame(), 0.0, "", f"Upstox Error {r.status_code}"
         raw = r.json().get("data") or []
@@ -195,23 +252,35 @@ def analyze(df, intra=True):
         if intra:
             td = df[df.index.date == df.index[-1].date()]
             tv_v = td["Volume"].fillna(0).astype(float)
-            if tv_v.sum() > 0:
+            if not td.empty and tv_v.sum() > 0:
                 tp = (td["High"].astype(float) + td["Low"].astype(float) + td["Close"].astype(float)) / 3
                 vwap = float((tp * tv_v).sum() / tv_v.sum())
     sc = (1 if e9 > e21 else -1) + (0 if vwap is None else (1 if p > vwap else -1)) + (1 if rsi >= 55 else (-1 if rsi <= 45 else 0))
     sig = "BUY" if sc >= 2 else ("SELL" if sc <= -2 else "WAIT")
     td = df[df.index.date == df.index[-1].date()] if intra else df.tail(1)
-    return {"p": p, "chg": chg, "e9": e9, "e21": e21, "rsi": rsi, "atr": atr, "ap": (atr / p * 100) if p else 0, "vwap": vwap, "vr": vr, "sig": sig, "dh": float(td["High"].max()), "dl": float(td["Low"].min()), "lt": df.index[-1].strftime("%d-%b %H:%M" if intra else "%d-%b")}
+    if td.empty:
+        td = df.tail(1)
+    return {
+        "p": p, "chg": chg, "e9": e9, "e21": e21, "rsi": rsi, "atr": atr,
+        "ap": (atr / p * 100) if p else 0, "vwap": vwap, "vr": vr, "sig": sig,
+        "dh": float(td["High"].max()), "dl": float(td["Low"].min()),
+        "lt": df.index[-1].strftime("%d-%b %H:%M" if intra else "%d-%b"),
+    }
 
-def today_stats():
+def symbol_stats(sym):
     today_s = datetime.now(IST).strftime("%Y-%m-%d")
-    tt = [t for t in st.session_state["trades"] if t["date"] == today_s]
+    tt = [t for t in st.session_state["trades"] if t["date"] == today_s and t["symbol"] == sym]
     pnl = sum(float(t["pnl"]) for t in tt)
     open_cnt = sum(1 for t in tt if t["status"] == "OPEN")
     return tt, pnl, open_cnt
 
-def create_trade(pick_name, sym, sig_5m, price, atr, vix_val=None):
+def is_locked(sym):
+    tt, pnl, _ = symbol_stats(sym)
+    return len(tt) >= int(st.session_state["max_trades_day"]) or pnl <= -abs(float(st.session_state["max_loss_day"]))
+
+def create_trade(pick_name, sym, sig_5m, price, atr, vix_val=None, high_vol=False, strong_mtf=False):
     now_dt = datetime.now(IST)
+    spike_sk, _, strike_mode = pick_strike(sym, price, sig_5m, high_vol=high_vol, strong_mtf=strong_mtf)
     est_prem, capital = est_option_capital(sym, price, atr, vix_val)
     trade = {
         "id": len(st.session_state["trades"]) + 1,
@@ -223,6 +292,8 @@ def create_trade(pick_name, sym, sig_5m, price, atr, vix_val=None):
         "asset": pick_name,
         "symbol": sym,
         "tf": "5m",
+        "strike": spike_sk,
+        "strike_mode": strike_mode,
         "side": "BUY PE" if sig_5m == "SELL" else "BUY CE",
         "lot": 1,
         "est_prem": est_prem,
@@ -235,17 +306,34 @@ def create_trade(pick_name, sym, sig_5m, price, atr, vix_val=None):
     st.session_state["trades"].append(trade)
     sync_trade_to_sheet(trade)
 
-def maybe_auto_log_5m(pick_name, sym, sig_5m, price, bar_lbl, atr, vix_val=None):
+def maybe_auto_log_5m(pick_name, sym, sig_5m, price, bar_lbl, atr, vix_val=None, high_vol=False, strong_mtf=False):
     if not st.session_state["auto_log_5m"] or sig_5m not in ("BUY", "SELL"):
         return
-    tt, pnl, open_cnt = today_stats()
-    if len(tt) >= int(st.session_state["max_trades_day"]) or pnl <= -abs(float(st.session_state["max_loss_day"])) or open_cnt > 0:
+    _, _, open_cnt = symbol_stats(sym)
+    if is_locked(sym) or open_cnt > 0:
         return
-    key = f"{sym}|{bar_lbl}|{sig_5m}"
-    if st.session_state["last_5m_sig"] == key:
+    key = f"{bar_lbl}|{sig_5m}"
+    if st.session_state["last_5m_sig"].get(sym) == key:
         return
-    create_trade(pick_name, sym, sig_5m, price, atr, vix_val)
-    st.session_state["last_5m_sig"] = key
+    create_trade(pick_name, sym, sig_5m, price, atr, vix_val, high_vol=high_vol, strong_mtf=strong_mtf)
+    st.session_state["last_5m_sig"][sym] = key
+
+def run_bg_index_scan(vix_val):
+    if not st.session_state["auto_log_5m"] or not st.session_state["bg_scan_indices"]:
+        return
+    hv = vix_val is not None and vix_val >= 18
+    for idx_name, idx_sym in AUTO_INDEX_LOGS:
+        _, _, open_cnt = symbol_stats(idx_sym)
+        if is_locked(idx_sym) or open_cnt > 0:
+            continue
+        df5 = fetch(idx_sym, "5d", "5m")
+        inf5 = analyze(df5, True)
+        if not inf5 or inf5.get("sig") not in ("BUY", "SELL"):
+            continue
+        df15 = fetch(idx_sym, "1mo", "15m")
+        inf15 = analyze(df15, True)
+        strong_mtf = bool(inf15 and inf15.get("sig") == inf5.get("sig"))
+        maybe_auto_log_5m(idx_name, idx_sym, inf5["sig"], inf5["p"], inf5["lt"], inf5["atr"], vix_val, high_vol=hv, strong_mtf=strong_mtf)
 
 def close_trade(tid, outcome):
     now_dt = datetime.now(IST)
@@ -278,8 +366,9 @@ exec_tf = c3.selectbox("TF", ["1m", "2m", "5m", "15m", "1h", "1d"], index=2, lab
 ref_opt = c4.selectbox("Auto", ["⚡ 15s", "⚡ 30s", "⚡ 60s", "Off"], index=0, label_visibility="collapsed")
 if c5.button("⟳", help="Instant Live Refresh"):
     st.cache_data.clear()
+    st.session_state["last_tick"] = time.time()
     st.rerun()
-ref_sec = {"⚡ 15s": "15s", "⚡ 30s": "30s", "⚡ 60s": "60s", "Off": None}[ref_opt]
+ref_sec = {"⚡ 15s": 15, "⚡ 30s": 30, "⚡ 60s": 60, "Off": 0}[ref_opt]
 if not symbol:
     st.stop()
 
@@ -301,20 +390,29 @@ def render_terminal():
     vix_val = float(vix_df["Close"].iloc[-1]) if not vix_df.empty else None
 
     inf5 = infos.get("5m") or {}
-    if inf5:
-        maybe_auto_log_5m(pick, symbol, inf5["sig"], inf5["p"], inf5["lt"], inf5["atr"], vix_val)
-
     cur = infos.get(exec_tf) or {}
+    if not cur:
+        st.error(f"{symbol} ({exec_tf}) ka data abhi unavailable hai — 15m ya 1d try karein.")
+        return
+
+    p, atr, ap, sig = cur["p"], cur["atr"], cur["ap"], cur["sig"]
+    lo_t, hi_t = (0.05, 0.15) if folder == "Forex" else ((0.3, 0.9) if folder == "Crypto" else ((0.2, 0.55) if "Oil" in folder else (0.15, 0.45)))
+    v_tag = "HIGH" if ((vix_val is not None and vix_val >= 18) or ap >= hi_t) else ("LOW" if ((vix_val is not None and vix_val <= 12 and ap < hi_t) or ap <= lo_t) else "NORMAL")
+    hv = v_tag == "HIGH"
+
+    if inf5:
+        strong_5m = (inf5["sig"] == "BUY" and bc >= 4) or (inf5["sig"] == "SELL" and sc >= 4)
+        maybe_auto_log_5m(pick, symbol, inf5["sig"], inf5["p"], inf5["lt"], inf5["atr"], vix_val, high_vol=hv, strong_mtf=strong_5m)
+    run_bg_index_scan(vix_val)
+
     now_s = datetime.now(IST).strftime("%H:%M:%S IST")
     tv_s = TV_MAP.get(symbol, ("NSE:" + symbol.replace(".NS", "") if symbol.endswith(".NS") else ""))
     tv_lnk = f'<a href="https://www.tradingview.com/chart/?symbol={tv_s}" target="_blank">Chart ↗</a>' if tv_s else '<a href="https://www.tradingview.com/chart/" target="_blank">TV ↗</a>'
     dot = '<span class="pulse"></span>' if ref_sec else ""
-    tt, day_pnl, _ = today_stats()
-    guard_txt = "LOCKED" if (len(tt) >= int(st.session_state["max_trades_day"]) or day_pnl <= -abs(float(st.session_state["max_loss_day"]))) else f"{len(tt)}/{int(st.session_state['max_trades_day'])}"
-    st.markdown(f'<div class="bar"><span>{dot}<b>{pick}</b> · {exec_tf} · {now_s} · Guard {guard_txt}</span>{tv_lnk}</div>', unsafe_allow_html=True)
-    if not cur:
-        st.error(f"{symbol} ({exec_tf}) ka data abhi unavailable hai — 15m ya 1d try karein.")
-        return
+    nt, _, _ = symbol_stats("^NSEI")
+    bt, _, _ = symbol_stats("^NSEBANK")
+    cap_d = int(st.session_state["max_trades_day"])
+    st.markdown(f'<div class="bar"><span>{dot}<b>{pick}</b> · {exec_tf} · {now_s} · N:{len(nt)}/{cap_d} BN:{len(bt)}/{cap_d}</span>{tv_lnk}</div>', unsafe_allow_html=True)
 
     ddf = dfs.get("1d", pd.DataFrame())
     pdh = pdl = pp = r1 = r2 = r3 = s1 = s2 = s3 = None
@@ -326,31 +424,19 @@ def render_terminal():
         r2, s2 = pp + (pdh - pdl), pp - (pdh - pdl)
         r3, s3 = pdh + 2 * (pp - pdl), pdl - 2 * (pdh - pp)
 
-    p, atr, ap, sig = cur["p"], cur["atr"], cur["ap"], cur["sig"]
-    lo_t, hi_t = (0.05, 0.15) if folder == "Forex" else ((0.3, 0.9) if folder == "Crypto" else ((0.2, 0.55) if "Oil" in folder else (0.15, 0.45)))
-    v_tag = "HIGH" if ((vix_val is not None and vix_val >= 18) or ap >= hi_t) else ("LOW" if ((vix_val is not None and vix_val <= 12 and ap < hi_t) or ap <= lo_t) else "NORMAL")
     bc_cls = "b-buy" if sig == "BUY" else ("b-sell" if sig == "SELL" else "b-wait")
     risk_rs, tgt_rs = float(st.session_state["risk_rs"]), float(st.session_state["target_rs"])
-    sl_d = max(atr * (1.7 if v_tag == "HIGH" else 1.3), p * 0.0012)
+    sl_d = max(atr * (1.7 if hv else 1.3), p * 0.0012)
     sl, t1, t2 = (p + sl_d, p - sl_d * 1.5, p - sl_d * 2.5) if sig == "SELL" else (p - sl_d, p + sl_d * 1.5, p + sl_d * 2.5)
     anc = cur["vwap"] if cur["vwap"] is not None else cur["e21"]
-    mult = 1.15 if v_tag == "HIGH" else (0.85 if v_tag == "LOW" else 1.0)
+    mult = 1.15 if hv else (0.85 if v_tag == "LOW" else 1.0)
     dr1, ds1 = anc + atr * mult, anc - atr * mult
     vol_txt = f"{cur['vr']}x" if cur["vr"] is not None else "N/A"
     est_prem, est_cap = est_option_capital(symbol, p, atr, vix_val)
 
     if symbol in STEPS:
-        step = STEPS[symbol]
-        atm = int(round(p / step) * step)
-        hv = v_tag == "HIGH"
-        if sig == "BUY":
-            safe_sk, spike_sk = (f"{atm - step} CE" if hv else f"{atm} CE"), (f"{atm + step} CE" if (bc >= 4 and not hv) else f"{atm} CE")
-            sp_n = "OTM-1 Spike" if (bc >= 4 and not hv) else "ATM Gamma"
-        elif sig == "SELL":
-            safe_sk, spike_sk = (f"{atm + step} PE" if hv else f"{atm} PE"), (f"{atm - step} PE" if (sc >= 4 and not hv) else f"{atm} PE")
-            sp_n = "OTM-1 Spike" if (sc >= 4 and not hv) else "ATM Gamma"
-        else:
-            safe_sk, spike_sk, sp_n = f"{atm} CE/PE", "Wait", "Sideways"
+        strong_mtf = (sig == "BUY" and bc >= 4) or (sig == "SELL" and sc >= 4)
+        spike_sk, safe_sk, sp_n = pick_strike(symbol, p, sig, high_vol=hv, strong_mtf=strong_mtf)
         c4_h = f'<div class="lb">Spike Strike</div><div class="vl" style="color:#fde047">{spike_sk}</div><div class="sb">Safe: {safe_sk} · {sp_n}</div>'
     else:
         c4_h = f'<div class="lb">1-Lot RR</div><div class="vl">1 : {tgt_rs / max(risk_rs, 1):.1f}</div><div class="sb">SL ₹{int(risk_rs)} / Tgt ₹{int(tgt_rs)}</div>'
@@ -374,7 +460,8 @@ def render_terminal():
         f'<div class="g3"><div class="lv ls">S1<br>{fp(s1, symbol)}</div><div class="lv ls">S2<br>{fp(s2, symbol)}</div><div class="lv ls">S3<br>{fp(s3, symbol)}</div></div>',
         unsafe_allow_html=True,
     )
-    st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+    if rows:
+        st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
 
 def render_oi():
     if not UP_TOK:
@@ -423,48 +510,47 @@ def render_oi():
     st.plotly_chart(f1, use_container_width=True, config={"displayModeBar": False})
 
 def render_setup():
-    st.markdown('<div class="cd"><div class="lb">Risk Guard & Manual OI</div></div>', unsafe_allow_html=True)
+    st.markdown('<div class="cd"><div class="lb">Risk Guard (Per Index) & Manual OI</div></div>', unsafe_allow_html=True)
     c1s, c2s, c3s, c4s = st.columns(4)
     c1s.number_input("SL (₹)", min_value=100, step=100, key="risk_rs")
     c2s.number_input("Target (₹)", min_value=200, step=200, key="target_rs")
-    c3s.number_input("Max Trades/Day", min_value=1, max_value=10, step=1, key="max_trades_day")
-    c4s.number_input("Max Loss/Day (₹)", min_value=500, step=500, key="max_loss_day")
-    st.toggle("Auto-Log 5m Signals (1 Lot Paper)", key="auto_log_5m")
+    c3s.number_input("Max/Index/Day", min_value=1, max_value=10, step=1, key="max_trades_day")
+    c4s.number_input("Max Loss/Index (₹)", min_value=500, step=500, key="max_loss_day")
+    t1, t2 = st.columns(2)
+    t1.toggle("Auto-Log 5m Signals (1 Lot)", key="auto_log_5m")
+    t2.toggle("Auto-Scan NIFTY 50 & BANKNIFTY", key="bg_scan_indices")
     cp1, cp2, cp3 = st.columns(3)
     cp1.number_input("Manual PCR", min_value=0.0, step=0.05, key="oi_pcr")
     cp2.number_input("Manual Call Wall", min_value=0.0, step=50.0, key="oi_cw")
     cp3.number_input("Manual Put Wall", min_value=0.0, step=50.0, key="oi_pw")
-    st.caption(f"Google Sheets Auto-Sync: {'ON' if GSHEET_WEBHOOK else 'OFF (Secrets mein GSHEET_WEBHOOK_URL add karein)'}")
+    st.caption(f"Google Sheets Auto-Sync: {'ON' if GSHEET_WEBHOOK else 'OFF (CSV backup use karein)'}")
 
 def render_journal():
-    tt, day_pnl, open_cnt = today_stats()
+    vix_df = fetch("^INDIAVIX", "5d", "1d")
+    vix_val = float(vix_df["Close"].iloc[-1]) if not vix_df.empty else None
+    run_bg_index_scan(vix_val)
+
+    cap_d = int(st.session_state["max_trades_day"])
+    nt, n_pnl, n_open = symbol_stats("^NSEI")
+    bt, b_pnl, b_open = symbol_stats("^NSEBANK")
     all_t = st.session_state["trades"]
+    tot_pnl = sum(float(t["pnl"]) for t in all_t)
     wins = sum(1 for t in all_t if t["status"] == "WIN")
     losses = sum(1 for t in all_t if t["status"] == "LOSS")
-    tot_pnl = sum(float(t["pnl"]) for t in all_t)
-    locked = len(tt) >= int(st.session_state["max_trades_day"]) or day_pnl <= -abs(float(st.session_state["max_loss_day"]))
 
     st.markdown(
         f'<div class="g4">'
-        f'<div class="cd"><div class="lb">Today Trades</div><div class="vl">{len(tt)} / {int(st.session_state["max_trades_day"])}</div><div class="sb">{"OVERTRADE LOCKED" if locked else f"Open: {open_cnt}"}</div></div>'
-        f'<div class="cd"><div class="lb">Today P&L</div><div class="vl" style="color:{"#4ade80" if day_pnl >= 0 else "#f87171"}">₹{day_pnl:+.0f}</div><div class="sb">Loss Cap: -₹{int(st.session_state["max_loss_day"])}</div></div>'
+        f'<div class="cd"><div class="lb">NIFTY 50 Today</div><div class="vl">{len(nt)} / {cap_d}</div><div class="sb">{"LOCKED" if is_locked("^NSEI") else f"Open:{n_open}"} · ₹{n_pnl:+.0f}</div></div>'
+        f'<div class="cd"><div class="lb">BANKNIFTY Today</div><div class="vl">{len(bt)} / {cap_d}</div><div class="sb">{"LOCKED" if is_locked("^NSEBANK") else f"Open:{b_open}"} · ₹{b_pnl:+.0f}</div></div>'
         f'<div class="cd"><div class="lb">Total P&L</div><div class="vl" style="color:{"#4ade80" if tot_pnl >= 0 else "#f87171"}">₹{tot_pnl:+.0f}</div><div class="sb">W:{wins} · L:{losses}</div></div>'
         f'<div class="cd"><div class="lb">RR Rule</div><div class="vl">1 : {float(st.session_state["target_rs"]) / max(float(st.session_state["risk_rs"]), 1):.1f}</div><div class="sb">SL -₹{int(st.session_state["risk_rs"])} / +₹{int(st.session_state["target_rs"])}</div></div></div>',
         unsafe_allow_html=True,
     )
 
-    df5 = fetch(symbol, "5d", "5m")
-    inf5 = analyze(df5, True)
-    vix_df = fetch("^INDIAVIX", "5d", "1d") if folder == "India" else pd.DataFrame()
-    vix_val = float(vix_df["Close"].iloc[-1]) if not vix_df.empty else None
-    px = inf5["p"] if inf5 else 0.0
-    atr5 = inf5["atr"] if inf5 else 0.0
-    sd = "BUY PE" if (inf5 and inf5.get("sig") == "SELL") else "BUY CE"
-
     open_trades = [t for t in all_t if t["status"] == "OPEN"]
     if open_trades:
         lt = open_trades[-1]
-        st.info(f"Open 1-Lot Trade #{lt['id']}: {lt['asset']} ({lt['side']}) @ {lt['entry']} | ~Prem ₹{lt.get('est_prem', '-')} | ~Cap ₹{lt.get('capital', '-')}")
+        st.info(f"Latest Open #{lt['id']}: **{lt['asset']} · {lt.get('strike', lt['side'])}** ({lt.get('strike_mode', 'ATM')}) @ Spot {lt['entry']} | ~Prem ₹{lt.get('est_prem', '-')} | ~Cap ₹{lt.get('capital', '-')}")
         b1, b2, b3 = st.columns(3)
         if b1.button(f"✅ Target (+₹{int(st.session_state['target_rs'])})", use_container_width=True):
             close_trade(lt["id"], "WIN")
@@ -472,48 +558,53 @@ def render_journal():
         if b2.button(f"❌ SL (-₹{int(st.session_state['risk_rs'])})", use_container_width=True):
             close_trade(lt["id"], "LOSS")
             st.rerun()
-        if b3.button("➕ Manual 5m", use_container_width=True):
-            if locked:
-                st.warning("Aaj ka 5-trade ya loss-cap limit poora ho gaya hai.")
-            else:
-                create_trade(pick, symbol, "SELL" if sd == "BUY PE" else "BUY", px, atr5, vix_val)
-                st.rerun()
+        if b3.button("🔄 Scan Now", use_container_width=True):
+            st.cache_data.clear()
+            run_bg_index_scan(vix_val)
+            st.rerun()
     else:
         b1, b2 = st.columns(2)
-        if b1.button("➕ Log 5m Trade (1 Lot)", use_container_width=True):
-            if locked:
-                st.warning("Aaj ka 5-trade ya loss-cap limit poora ho gaya hai.")
-            else:
-                create_trade(pick, symbol, "SELL" if sd == "BUY PE" else "BUY", px, atr5, vix_val)
-                st.rerun()
+        if b1.button("🔄 Scan NIFTY & BANKNIFTY", use_container_width=True):
+            st.cache_data.clear()
+            run_bg_index_scan(vix_val)
+            st.rerun()
         if b2.button("🗑️ Clear Log", use_container_width=True):
             st.session_state["trades"] = []
-            st.session_state["last_5m_sig"] = ""
+            st.session_state["last_5m_sig"] = {}
             st.session_state["sheets_synced_ids"] = []
             st.rerun()
 
-    if all_t:
+    flt = st.radio("Filter", ["All", "NIFTY 50", "BANKNIFTY", "Other"], horizontal=True, label_visibility="collapsed")
+    if flt == "NIFTY 50":
+        rows_t = [t for t in all_t if t["symbol"] == "^NSEI"]
+    elif flt == "BANKNIFTY":
+        rows_t = [t for t in all_t if t["symbol"] == "^NSEBANK"]
+    elif flt == "Other":
+        rows_t = [t for t in all_t if t["symbol"] not in ("^NSEI", "^NSEBANK")]
+    else:
+        rows_t = all_t
+
+    if rows_t:
         disp = pd.DataFrame([{
             "ID": t["id"], "Date": t["date"], "Entry": t["entry_time"], "Exit": t["exit_time"],
-            "Dur": t["duration"], "Asset": t["asset"], "TF": t["tf"], "Side": t["side"],
-            "Lot": t["lot"], "~Prem ₹": t.get("est_prem", 0), "~Cap ₹": t.get("capital", 0),
-            "Price": t["entry"], "Status": t["status"], "P&L ₹": t["pnl"],
-        } for t in reversed(all_t)])
+            "Dur": t["duration"], "Asset": t["asset"], "Strike": t.get("strike", "SPOT"),
+            "Mode": t.get("strike_mode", "-"), "Lot": t["lot"], "~Prem ₹": t.get("est_prem", 0),
+            "~Cap ₹": t.get("capital", 0), "Spot": t["entry"], "Status": t["status"], "P&L ₹": t["pnl"],
+        } for t in reversed(rows_t)])
         st.dataframe(disp, hide_index=True, use_container_width=True)
         buf = io.StringIO()
         w = csv.DictWriter(buf, fieldnames=list(disp.columns))
         w.writeheader()
         w.writerows(disp.to_dict("records"))
-        st.download_button("⬇️ Download CSV", buf.getvalue(), file_name="scalp_journal_5m.csv", mime="text/csv")
-        st.caption("~Prem ₹ aur ~Cap ₹ spot + ATR + VIX ke basis par estimated option-buying figures hain; exact margin broker terminal par dekhein.")
+        st.download_button("⬇️ Download CSV", buf.getvalue(), file_name="nifty_banknifty_5m_log.csv", mime="text/csv")
     else:
-        st.caption("Abhi koi 5m trade log nahi hua. Signal aate hi auto-log ya manual button se record ho jayega.")
+        st.caption("Is filter mein abhi koi 5m trade nahi hai. Auto-scan ON rakhein ya `Scan NIFTY & BANKNIFTY` dabayein.")
 
 pg = st.session_state["page"]
 if pg == "Terminal":
-    st.fragment(run_every=ref_sec)(render_terminal)() if (hasattr(st, "fragment") and ref_sec) else render_terminal()
+    render_terminal()
 elif pg == "OI Chart":
-    st.fragment(run_every=ref_sec)(render_oi)() if (hasattr(st, "fragment") and ref_sec) else render_oi()
+    render_oi()
 elif pg == "Levels":
     render_setup()
 else:
@@ -535,3 +626,9 @@ if n4.button("📒 Log", use_container_width=True):
     st.session_state["page"] = "Journal"
     st.rerun()
 st.markdown("</div>", unsafe_allow_html=True)
+
+# Safe auto-refresh loop (browser tab open rehne par)
+if ref_sec and (time.time() - float(st.session_state["last_tick"])) >= ref_sec:
+    st.session_state["last_tick"] = time.time()
+    time.sleep(1)
+    st.rerun()
