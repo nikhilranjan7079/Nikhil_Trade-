@@ -52,6 +52,7 @@ TV_MAP = {
     "USDINR=X": "FX_IDC:USDINR",
     "GBPINR=X": "FX_IDC:GBPINR",
     "EURINR=X": "FX_IDC:EURINR",
+    "JPYINR=X": "FX_IDC:JPYINR",
     "GC=F": "COMEX:GC1!",
     "SI=F": "COMEX:SI1!",
     "CL=F": "NYMEX:CL1!",
@@ -97,13 +98,6 @@ FOLDERS = {
         "Gold": "GC=F", "Silver": "SI=F", "WTI Crude Oil": "CL=F",
         "Brent Crude": "BZ=F", "Natural Gas": "NG=F", "Copper": "HG=F", "Custom": "",
     },
-}
-FOLDER_META = {
-    "India": ("🇮🇳 India", "NSE/BSE Indices & Stocks"),
-    "Indian Forex": ("💱 INR FX", "USD/INR, GBP/INR, EUR/INR"),
-    "Forex": ("🌍 Global FX", "Major Currency Pairs"),
-    "Crypto": ("🪙 Crypto", "24/7 Spot Pairs"),
-    "Oil / Gas / Metals": ("🛢️ Oil/Gold", "Crude, Gas, Gold & Silver"),
 }
 SETUP_TAGS = ["Support S/R", "Resistance S/R", "Pivot Level", "Fib 0.618", "Fib 0.500", "Breakout", "Candle"]
 
@@ -211,7 +205,7 @@ html, body, .stApp {{
   color: #f1f5f9 !important;
 }}
 .block-container {{
-  padding: 0.45rem 0.65rem 5.4rem !important;
+  padding: 0.35rem 0.55rem 4.8rem !important;
   max-width: 780px !important;
 }}
 header[data-testid="stHeader"],
@@ -223,7 +217,7 @@ footer,
   display: none !important;
 }}
 div[data-testid="stVerticalBlock"] {{
-  gap: 0.45rem !important;
+  gap: 0.32rem !important;
 }}
 div[data-testid="stSelectbox"] label {{
   display: none !important;
@@ -231,9 +225,9 @@ div[data-testid="stSelectbox"] label {{
 div[data-baseweb="select"] > div {{
   background: #131b2b !important;
   border: 1px solid #222e45 !important;
-  border-radius: 11px !important;
-  min-height: 38px !important;
-  font-size: 12.5px !important;
+  border-radius: 10px !important;
+  min-height: 35px !important;
+  font-size: 12px !important;
   font-weight: 600 !important;
   color: #e2e8f0 !important;
 }}
@@ -243,10 +237,10 @@ div[data-baseweb="select"] svg {{
 div[data-testid="stTextInput"] input {{
   background: #131b2b !important;
   border: 1px solid #222e45 !important;
-  border-radius: 11px !important;
+  border-radius: 10px !important;
   color: #f1f5f9 !important;
-  font-size: 13px !important;
-  min-height: 38px !important;
+  font-size: 12.5px !important;
+  min-height: 35px !important;
 }}
 
 /* Hide CSS marker elements completely */
@@ -279,7 +273,7 @@ div[data-testid="stHorizontalBlock"]:has(.row-hdr) {{
   flex-direction: row !important;
   flex-wrap: nowrap !important;
   align-items: center !important;
-  gap: 6px !important;
+  gap: 5px !important;
   margin: 0 !important;
 }}
 div[data-testid="stHorizontalBlock"]:has(.row-3e) {{
@@ -287,10 +281,10 @@ div[data-testid="stHorizontalBlock"]:has(.row-3e) {{
   flex-direction: row !important;
   flex-wrap: nowrap !important;
   align-items: center !important;
-  gap: 6px !important;
-  margin-top: 16px !important;
-  margin-bottom: 10px !important;
-  padding-top: 6px !important;
+  gap: 5px !important;
+  margin-top: 10px !important;
+  margin-bottom: 6px !important;
+  padding-top: 2px !important;
 }}
 div[data-testid="stHorizontalBlock"]:has(.row-2) > div[data-testid="stColumn"],
 div[data-testid="stHorizontalBlock"]:has(.row-2) > div[data-testid="column"] {{
@@ -331,13 +325,13 @@ div[data-testid="stHorizontalBlock"]:has(.nav-pin) {{
   backdrop-filter: blur(18px) !important;
   -webkit-backdrop-filter: blur(18px) !important;
   border-top: 1px solid #1f2937 !important;
-  padding: 8px 12px calc(10px + env(safe-area-inset-bottom)) !important;
+  padding: 7px 10px calc(8px + env(safe-area-inset-bottom)) !important;
   margin: 0 !important;
   display: flex !important;
   flex-direction: row !important;
   flex-wrap: nowrap !important;
   align-items: center !important;
-  gap: 8px !important;
+  gap: 7px !important;
 }}
 div[data-testid="stHorizontalBlock"]:has(.nav-pin) > div[data-testid="stColumn"],
 div[data-testid="stHorizontalBlock"]:has(.nav-pin) > div[data-testid="column"] {{
@@ -348,12 +342,12 @@ div[data-testid="stHorizontalBlock"]:has(.nav-pin) > div[data-testid="column"] {
 }}
 div[data-testid="stHorizontalBlock"]:has(.nav-pin) div.stButton > button {{
   width: 100% !important;
-  min-height: 44px !important;
-  border-radius: 12px !important;
-  font-size: 12.5px !important;
+  min-height: 42px !important;
+  border-radius: 11px !important;
+  font-size: 12px !important;
   font-weight: 700 !important;
   letter-spacing: 0.2px !important;
-  padding: 6px 4px !important;
+  padding: 5px 4px !important;
   white-space: nowrap !important;
 }}
 div[data-testid="stHorizontalBlock"]:has(.nav-pin) div.stButton > button[kind="primary"] {{
@@ -371,14 +365,14 @@ div[data-testid="stHorizontalBlock"]:has(.nav-pin) div.stButton > button[kind="s
 div.stButton > button,
 div.stDownloadButton > button {{
   width: 100% !important;
-  border-radius: 11px !important;
+  border-radius: 10px !important;
   background: #131b2b !important;
   border: 1px solid #26334d !important;
   color: #e2e8f0 !important;
   font-size: 12px !important;
   font-weight: 700 !important;
-  min-height: 38px !important;
-  padding: 6px 6px !important;
+  min-height: 36px !important;
+  padding: 5px 6px !important;
   white-space: nowrap !important;
   transition: transform 0.08s ease, border-color 0.15s ease !important;
 }}
@@ -406,12 +400,12 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 11.5px;
+  font-size: 11px;
   color: #cbd5e1;
   background: #111827;
   border: 1px solid #1f2937;
-  border-radius: 12px;
-  padding: 8px 12px;
+  border-radius: 11px;
+  padding: 6px 10px;
 }}
 .bar a {{
   color: #60a5fa;
@@ -422,20 +416,20 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
 .mkt-live {{
   color: #00d09c;
   font-weight: 700;
-  font-size: 10px;
+  font-size: 9.5px;
   background: rgba(0, 208, 156, 0.12);
-  padding: 2px 6px;
-  border-radius: 6px;
-  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  margin-left: 5px;
 }}
 .mkt-off {{
   color: #94a3b8;
   font-weight: 700;
-  font-size: 10px;
+  font-size: 9.5px;
   background: rgba(148, 163, 184, 0.12);
-  padding: 2px 6px;
-  border-radius: 6px;
-  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  margin-left: 5px;
 }}
 .pulse {{
   display: inline-block;
@@ -443,7 +437,7 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   height: 7px;
   border-radius: 50%;
   background: #00d09c;
-  margin-right: 6px;
+  margin-right: 5px;
   box-shadow: 0 0 8px #00d09c;
   animation: pl 1.6s infinite;
 }}
@@ -452,96 +446,96 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   50% {{ opacity: 0.35; transform: scale(0.8); }}
   100% {{ opacity: 1; transform: scale(1); }}
 }}
-.g2 {{ display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 4px; margin-bottom: 14px; }}
-.g3 {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 4px; }}
-.g5 {{ display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 4px; }}
+.g2 {{ display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 3px; margin-bottom: 6px; }}
+.g3 {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 3px; }}
+.g5 {{ display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 3px; }}
 .cd {{
   background: #111827;
   border: 1px solid #1f2937;
-  border-radius: 14px;
-  padding: 10px 12px;
+  border-radius: 12px;
+  padding: 7px 10px;
 }}
 .lb {{
-  font-size: 10px;
+  font-size: 9.5px;
   color: #94a3b8;
   font-weight: 700;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.35px;
   text-transform: uppercase;
 }}
 .vl {{
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 800;
   color: #f8fafc;
-  line-height: 1.25;
-  margin-top: 2px;
+  line-height: 1.2;
+  margin-top: 1px;
 }}
 .vl-sm {{
-  font-size: 14.5px;
+  font-size: 13.5px;
   font-weight: 800;
-  line-height: 1.3;
-  margin-top: 2px;
+  line-height: 1.25;
+  margin-top: 1px;
 }}
 .sb {{
-  font-size: 10.5px;
+  font-size: 10px;
   color: #94a3b8;
-  margin-top: 3px;
-  line-height: 1.3;
+  margin-top: 2px;
+  line-height: 1.25;
 }}
 .b-buy {{
   display: inline-block;
   color: #042f2e;
   background: #00d09c;
-  border-radius: 7px;
-  padding: 2px 8px;
-  font-size: 11px;
+  border-radius: 6px;
+  padding: 1px 7px;
+  font-size: 10.5px;
   font-weight: 800;
 }}
 .b-sell {{
   display: inline-block;
   color: #450a0a;
   background: #ff7b5f;
-  border-radius: 7px;
-  padding: 2px 8px;
-  font-size: 11px;
+  border-radius: 6px;
+  padding: 1px 7px;
+  font-size: 10.5px;
   font-weight: 800;
 }}
 .b-wait {{
   display: inline-block;
   color: #422006;
   background: #f5b841;
-  border-radius: 7px;
-  padding: 2px 8px;
-  font-size: 11px;
+  border-radius: 6px;
+  padding: 1px 7px;
+  font-size: 10.5px;
   font-weight: 800;
 }}
 .lv {{
-  border-radius: 10px;
-  padding: 7px 4px;
+  border-radius: 9px;
+  padding: 5px 3px;
   text-align: center;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
-  line-height: 1.28;
+  line-height: 1.22;
   border: 1px solid transparent;
 }}
 .lr {{ background: rgba(235, 91, 60, 0.14); color: #ff947d; border-color: rgba(235, 91, 60, 0.25); }}
-.lp {{ background: rgba(245, 184, 65, 0.14); color: #facc15; border-color: rgba(245, 184, 65, 0.28); margin-top: 5px; }}
+.lp {{ background: rgba(245, 184, 65, 0.14); color: #facc15; border-color: rgba(245, 184, 65, 0.28); margin-top: 4px; }}
 .ls {{ background: rgba(0, 208, 156, 0.13); color: #5eead4; border-color: rgba(0, 208, 156, 0.24); }}
 .lf {{ background: rgba(96, 165, 250, 0.13); color: #93c5fd; border-color: rgba(96, 165, 250, 0.24); }}
 .lf-hit {{ background: rgba(245, 184, 65, 0.22); color: #fde047; border-color: rgba(245, 184, 65, 0.55); }}
 .sec-h {{
-  font-size: 11.5px;
+  font-size: 10.5px;
   font-weight: 800;
   color: #cbd5e1;
-  margin: 8px 0 3px 2px;
+  margin: 5px 0 2px 2px;
   letter-spacing: 0.3px;
   text-transform: uppercase;
 }}
 .t-card {{
   background: #111827;
   border: 1px solid #1f2937;
-  border-radius: 13px;
-  padding: 10px 12px;
-  margin-bottom: 6px;
+  border-radius: 12px;
+  padding: 8px 10px;
+  margin-bottom: 5px;
 }}
 .t-top {{
   display: flex;
@@ -550,26 +544,26 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   gap: 8px;
 }}
 .t-title {{
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 800;
   color: #f1f5f9;
 }}
 .t-pnl {{
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 800;
   white-space: nowrap;
 }}
 .t-meta {{
-  font-size: 10.8px;
+  font-size: 10.5px;
   color: #94a3b8;
-  margin-top: 4px;
-  line-height: 1.35;
+  margin-top: 3px;
+  line-height: 1.3;
 }}
 .tag {{
   display: inline-block;
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 700;
-  padding: 1px 6px;
+  padding: 1px 5px;
   border-radius: 5px;
   background: #1e293b;
   color: #cbd5e1;
@@ -578,10 +572,10 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
 div[data-testid="stExpander"] {{
   background: #111827 !important;
   border: 1px solid #1f2937 !important;
-  border-radius: 13px !important;
+  border-radius: 12px !important;
 }}
 div[data-testid="stExpander"] summary {{
-  font-size: 12.5px !important;
+  font-size: 12px !important;
   font-weight: 700 !important;
   color: #e2e8f0 !important;
 }}
@@ -630,7 +624,7 @@ def pick_strike(sym, spot, side):
     atm = int(round(float(spot) / step) * step)
     return f"{atm} PE" if side == "BUY PE" else f"{atm} CE"
 
-@st.cache_data(ttl=15)
+@st.cache_data(ttl=5)
 def fetch(sym, per, itv):
     try:
         df = yf.download(sym, period=per, interval=itv, progress=False, auto_adjust=False)
@@ -648,7 +642,7 @@ def fetch(sym, per, itv):
     except Exception:
         return pd.DataFrame()
 
-@st.cache_data(ttl=20)
+@st.cache_data(ttl=10)
 def fetch_oi(ikey, exp_date):
     if not UP_TOK:
         return pd.DataFrame(), 0.0, "", "Token missing"
@@ -914,17 +908,7 @@ def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
     )
 
 def render_terminal():
-    # Separate market-class quick pills (India, Indian FX, Global FX, Crypto, Oil/Gold)
     cat_keys = list(FOLDERS.keys())
-    p_cols = st.columns(len(cat_keys))
-    for i, fk in enumerate(cat_keys):
-        with p_cols[i]:
-            lbl = FOLDER_META[fk][0]
-            if st.button(lbl, type="primary" if st.session_state["sel_folder"] == fk else "secondary", key=f"cat_{fk}"):
-                st.session_state["sel_folder"] = fk
-                st.session_state["sel_pick"] = list(FOLDERS[fk].keys())[0]
-                safe_rerun_app()
-
     r1a, r1b = st.columns(2)
     with r1a:
         st.markdown('<span class="row-2"></span>', unsafe_allow_html=True)
