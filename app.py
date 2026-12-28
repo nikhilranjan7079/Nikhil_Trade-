@@ -33,8 +33,6 @@ DEFAULTS = {
     "sel_ref": "⚡ 5s",
     "sel_lot": 1,
     "sel_setup": "Support S/R",
-    "news_idx": 0,
-    "news_last_key": "",
 }
 for k, v in DEFAULTS.items():
     if k not in st.session_state:
@@ -120,23 +118,21 @@ FOLDERS = {
     },
 }
 
-RULE_ITEMS = [
-    {"tag": "RULE", "title": "NSE Nifty weekly expiry Tuesday; BSE Sensex Thursday (other index weeklies closed)", "link": ""},
-    {"tag": "LOT", "title": "Nifty lot 65 ref — verify current contract lot on Groww/Upstox/Dhan before entry", "link": ""},
-    {"tag": "TIME", "title": "Expiring index contracts close 3:30 PM; non-expiring & stock F&O trade till 3:45 PM", "link": ""},
-    {"tag": "CAS", "title": "Closing Auction accepts market/limit only; Stop-Loss & IOC orders not allowed", "link": ""},
-    {"tag": "MARGIN", "title": "Upfront option premium mandatory; expiry short index options carry +2% ELM", "link": ""},
-    {"tag": "SPREAD", "title": "No calendar spread margin benefit on expiry day; monitor intraday OI limits", "link": ""},
-    {"tag": "RISK", "title": "Scalp cap: max 5 trades/day, strict SL, 20% tax buffer on net profit", "link": ""},
-]
+VERIFIED_SOURCES = (
+    "reuters", "bloomberg", "economic times", "moneycontrol", "livemint", "mint",
+    "business standard", "cnbc", "financial express", "ndtv profit", "bq prime",
+    "business today", "businessline", "pti", "yahoo finance", "marketwatch",
+    "wall street journal", "wsj", "financial times", "coindesk", "cointelegraph",
+    "fxstreet", "investing.com", "nse", "bse", "sebi", "barron's", "forbes",
+)
 
 NEWS_QUERIES = {
-    "NIFTY 50": "Nifty 50 India stock market",
+    "NIFTY 50": "Nifty 50 NSE India stock market",
     "BANKNIFTY": "Bank Nifty India banking stocks",
     "FINNIFTY": "FinNifty NSE India",
     "MIDCPNIFTY": "Nifty Midcap India stocks",
     "SENSEX": "BSE Sensex India stock market",
-    "USD/INR": "USD INR rupee forex India",
+    "USD/INR": "USD INR rupee forex RBI India",
     "GBP/INR": "GBP INR rupee forex India",
     "EUR/INR": "EUR INR rupee forex India",
     "JPY/INR": "JPY INR rupee forex India",
@@ -309,7 +305,7 @@ html, body, .stApp {{
   font-variant-numeric: tabular-nums !important;
 }}
 .block-container {{
-  padding: 0.25rem 0.5rem 4.8rem !important;
+  padding: 0.2rem 0.45rem 4.8rem !important;
   max-width: 780px !important;
 }}
 header[data-testid="stHeader"],
@@ -321,20 +317,20 @@ footer,
   display: none !important;
 }}
 div[data-testid="stVerticalBlock"] {{
-  gap: 0.24rem !important;
+  gap: 0.2rem !important;
 }}
 div[data-testid="stSelectbox"] label {{
   display: none !important;
 }}
-/* Compact top controls */
+/* Ultra-compact top controls (India, NIFTY 50, TF, Auto, Setup) */
 div[data-baseweb="select"] > div {{
   background: #131b2b !important;
   border: 1px solid #222e45 !important;
-  border-radius: 8px !important;
-  min-height: 28px !important;
-  height: 28px !important;
-  padding: 0 6px !important;
-  font-size: 11px !important;
+  border-radius: 7px !important;
+  min-height: 24px !important;
+  height: 24px !important;
+  padding: 0 5px !important;
+  font-size: 10.5px !important;
   font-weight: 600 !important;
   color: #e2e8f0 !important;
 }}
@@ -344,18 +340,18 @@ div[data-baseweb="select"] > div > div {{
 }}
 div[data-baseweb="select"] svg {{
   fill: #94a3b8 !important;
-  width: 14px !important;
-  height: 14px !important;
+  width: 12px !important;
+  height: 12px !important;
 }}
 div[data-testid="stTextInput"] input {{
   background: #131b2b !important;
   border: 1px solid #222e45 !important;
-  border-radius: 8px !important;
+  border-radius: 7px !important;
   color: #f1f5f9 !important;
-  font-size: 11.5px !important;
-  min-height: 28px !important;
-  height: 28px !important;
-  padding: 2px 8px !important;
+  font-size: 11px !important;
+  min-height: 24px !important;
+  height: 24px !important;
+  padding: 1px 6px !important;
 }}
 
 /* Hide CSS marker elements completely */
@@ -363,6 +359,7 @@ div[data-testid="stElementContainer"]:has(.row-2),
 div[data-testid="stElementContainer"]:has(.row-3t),
 div[data-testid="stElementContainer"]:has(.row-3e),
 div[data-testid="stElementContainer"]:has(.row-hdr),
+div[data-testid="stElementContainer"]:has(.row-nhdr),
 div[data-testid="stElementContainer"]:has(.nav-pin),
 div[data-testid="stElementContainer"]:has(.btn-ce),
 div[data-testid="stElementContainer"]:has(.btn-pe),
@@ -371,6 +368,7 @@ div[data-testid="element-container"]:has(.row-2),
 div[data-testid="element-container"]:has(.row-3t),
 div[data-testid="element-container"]:has(.row-3e),
 div[data-testid="element-container"]:has(.row-hdr),
+div[data-testid="element-container"]:has(.row-nhdr),
 div[data-testid="element-container"]:has(.nav-pin),
 div[data-testid="element-container"]:has(.btn-ce),
 div[data-testid="element-container"]:has(.btn-pe),
@@ -383,12 +381,13 @@ div[data-testid="element-container"]:has(.btn-exit) {{
 /* Force true horizontal rows on mobile */
 div[data-testid="stHorizontalBlock"]:has(.row-2),
 div[data-testid="stHorizontalBlock"]:has(.row-3t),
-div[data-testid="stHorizontalBlock"]:has(.row-hdr) {{
+div[data-testid="stHorizontalBlock"]:has(.row-hdr),
+div[data-testid="stHorizontalBlock"]:has(.row-nhdr) {{
   display: flex !important;
   flex-direction: row !important;
   flex-wrap: nowrap !important;
   align-items: center !important;
-  gap: 5px !important;
+  gap: 4px !important;
   margin: 0 !important;
 }}
 div[data-testid="stHorizontalBlock"]:has(.row-3e) {{
@@ -397,7 +396,7 @@ div[data-testid="stHorizontalBlock"]:has(.row-3e) {{
   flex-wrap: nowrap !important;
   align-items: center !important;
   gap: 5px !important;
-  margin-top: 9px !important;
+  margin-top: 8px !important;
   margin-bottom: 5px !important;
   padding-top: 2px !important;
 }}
@@ -413,21 +412,26 @@ div[data-testid="stHorizontalBlock"]:has(.row-3t) > div[data-testid="column"],
 div[data-testid="stHorizontalBlock"]:has(.row-3e) > div[data-testid="stColumn"],
 div[data-testid="stHorizontalBlock"]:has(.row-3e) > div[data-testid="column"],
 div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div[data-testid="stColumn"],
-div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div[data-testid="column"] {{
+div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div[data-testid="column"],
+div[data-testid="stHorizontalBlock"]:has(.row-nhdr) > div[data-testid="stColumn"],
+div[data-testid="stHorizontalBlock"]:has(.row-nhdr) > div[data-testid="column"] {{
   min-width: 0 !important;
   width: auto !important;
   padding: 0 !important;
 }}
-div[data-testid="stHorizontalBlock"]:has(.row-3t) > div:nth-child(1) {{ flex: 0 0 28% !important; }}
-div[data-testid="stHorizontalBlock"]:has(.row-3t) > div:nth-child(2) {{ flex: 0 0 54% !important; }}
+div[data-testid="stHorizontalBlock"]:has(.row-3t) > div:nth-child(1) {{ flex: 0 0 26% !important; }}
+div[data-testid="stHorizontalBlock"]:has(.row-3t) > div:nth-child(2) {{ flex: 0 0 56% !important; }}
 div[data-testid="stHorizontalBlock"]:has(.row-3t) > div:nth-child(3) {{ flex: 1 1 0 !important; }}
-div[data-testid="stHorizontalBlock"]:has(.row-3t) div.stButton > button {{
-  min-height: 28px !important;
-  height: 28px !important;
+div[data-testid="stHorizontalBlock"]:has(.row-3t) div.stButton > button,
+div[data-testid="stHorizontalBlock"]:has(.row-nhdr) div.stButton > button {{
+  min-height: 24px !important;
+  height: 24px !important;
   padding: 0 4px !important;
-  font-size: 12px !important;
-  border-radius: 8px !important;
+  font-size: 11px !important;
+  border-radius: 7px !important;
 }}
+div[data-testid="stHorizontalBlock"]:has(.row-nhdr) > div:nth-child(1) {{ flex: 0 0 84% !important; }}
+div[data-testid="stHorizontalBlock"]:has(.row-nhdr) > div:nth-child(2) {{ flex: 1 1 0 !important; }}
 
 div[data-testid="stHorizontalBlock"]:has(.row-3e) > div:nth-child(1) {{ flex: 0 0 39% !important; }}
 div[data-testid="stHorizontalBlock"]:has(.row-3e) > div:nth-child(2) {{ flex: 0 0 39% !important; }}
@@ -436,45 +440,64 @@ div[data-testid="stHorizontalBlock"]:has(.row-3e) > div:nth-child(3) {{ flex: 1 
 div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(1) {{ flex: 0 0 82% !important; }}
 div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(2) {{ flex: 1 1 0 !important; }}
 
-/* Mid-terminal non-blocking live floating strip */
-.news-mid {{
-  background: rgba(17, 24, 39, 0.94) !important;
-  border: 1px solid #26334d !important;
-  border-radius: 10px !important;
-  padding: 5px 9px !important;
-  font-size: 10.5px !important;
-  color: #e2e8f0 !important;
-  margin: 3px 0 4px 0 !important;
-  overflow: hidden !important;
+/* Verified 4-5 News Cards */
+.vnews-hdr {{
+  font-size: 10px;
+  font-weight: 800;
+  color: #00d09c;
+  letter-spacing: 0.35px;
+  text-transform: uppercase;
+  padding: 2px 2px;
 }}
-.news-mid-inner {{
-  display: inline-block !important;
-  white-space: nowrap !important;
-  padding-left: 100% !important;
-  animation: newsMarquee 22s linear infinite !important;
+.vnews-wrap {{
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 5px;
 }}
-.news-mid:hover .news-mid-inner {{
-  animation-play-state: paused !important;
+.vnews-card {{
+  background: #111827;
+  border: 1px solid #1f2937;
+  border-left: 3px solid #00d09c;
+  border-radius: 10px;
+  padding: 7px 9px;
 }}
-@keyframes newsMarquee {{
-  0% {{ transform: translate3d(0, 0, 0); }}
-  100% {{ transform: translate3d(-100%, 0, 0); }}
+.vnews-top {{
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
 }}
-.news-tag {{
-  display: inline-block;
+.vnews-src {{
   font-size: 9px;
   font-weight: 800;
   color: #00d09c;
-  background: rgba(0, 208, 156, 0.14);
+  background: rgba(0, 208, 156, 0.12);
   border: 1px solid rgba(0, 208, 156, 0.35);
   border-radius: 5px;
-  padding: 0 5px;
-  margin-right: 6px;
+  padding: 1px 5px;
 }}
-.news-mid a {{
+.vnews-time {{
+  font-size: 9px;
+  color: #64748b;
+  font-weight: 600;
+}}
+.vnews-title {{
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #f8fafc;
+  line-height: 1.3;
+}}
+.vnews-title a {{
   color: #f8fafc !important;
   text-decoration: none !important;
-  font-weight: 600;
+}}
+.vnews-desc {{
+  font-size: 10px;
+  color: #94a3b8;
+  line-height: 1.32;
+  margin-top: 2px;
 }}
 
 /* Fixed native-style bottom navigation bar */
@@ -563,24 +586,24 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 11px;
+  font-size: 10.5px;
   color: #cbd5e1;
   background: #111827;
   border: 1px solid #1f2937;
-  border-radius: 11px;
-  padding: 6px 10px;
+  border-radius: 10px;
+  padding: 5px 9px;
 }}
 .a-logo {{
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 24px;
-  height: 18px;
-  padding: 0 5px;
-  margin-right: 5px;
-  border-radius: 6px;
+  min-width: 22px;
+  height: 17px;
+  padding: 0 4px;
+  margin-right: 4px;
+  border-radius: 5px;
   border: 1px solid #334155;
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.3px;
   vertical-align: middle;
@@ -594,28 +617,28 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
 .mkt-live {{
   color: #00d09c;
   font-weight: 700;
-  font-size: 9.5px;
+  font-size: 9px;
   background: rgba(0, 208, 156, 0.12);
   padding: 1px 5px;
   border-radius: 5px;
-  margin-left: 5px;
+  margin-left: 4px;
 }}
 .mkt-off {{
   color: #94a3b8;
   font-weight: 700;
-  font-size: 9.5px;
+  font-size: 9px;
   background: rgba(148, 163, 184, 0.12);
   padding: 1px 5px;
   border-radius: 5px;
-  margin-left: 5px;
+  margin-left: 4px;
 }}
 .pulse {{
   display: inline-block;
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: #00d09c;
-  margin-right: 5px;
+  margin-right: 4px;
   box-shadow: 0 0 8px #00d09c;
   animation: pl 1.6s infinite;
 }}
@@ -633,7 +656,7 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   border-bottom: none;
   border-radius: 8px 8px 0 0;
   padding: 4px 8px;
-  margin-top: 6px;
+  margin-top: 5px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -835,51 +858,89 @@ def fetch(sym, per, itv):
     except Exception:
         return pd.DataFrame()
 
+def _is_verified_source(src_name):
+    sl = (src_name or "").strip().lower()
+    if not sl:
+        return False
+    return any(v in sl for v in VERIFIED_SOURCES)
+
+def _clean_html(txt):
+    if not txt:
+        return ""
+    s = html.unescape(re.sub(r"<[^>]+>", " ", str(txt)))
+    s = re.sub(r"\s+", " ", s).strip()
+    return s[:155] + ("..." if len(s) > 155 else "")
+
 @st.cache_data(ttl=55)
-def fetch_mixed_feed(folder, pick, symbol):
+def fetch_verified_news(folder, pick, symbol):
     items = []
     seen = set()
-    kw = re.sub(r"\.(NS|BO|=X|-USD|=F)$", "", symbol.upper())
-    terms = {pick.lower(), kw.lower()} if kw else {pick.lower()}
 
+    # 1. Verified yfinance news
     try:
         raw_news = yf.Ticker(symbol).news or []
         for n in raw_news:
             content = n.get("content") or n
             title = (content.get("title") or n.get("title") or "").strip()
+            src = ((content.get("provider") or {}).get("displayName") or n.get("publisher") or "").strip()
+            desc = _clean_html(content.get("summary") or content.get("description") or "")
             link = ((content.get("canonicalUrl") or {}).get("url") or content.get("url") or n.get("link") or "").strip()
-            if not title or title in seen:
+            pub = str(content.get("pubDate") or "")[:16].replace("T", " ")
+            if not title or title in seen or not _is_verified_source(src):
                 continue
-            tl = title.lower()
-            if folder != "India" or any(t and t in tl for t in terms):
-                seen.add(title)
-                items.append({"tag": pick, "title": title, "link": link})
+            seen.add(title)
+            items.append({"src": src, "title": title, "desc": desc, "link": link, "time": pub or "Live"})
+            if len(items) >= 5:
+                return items[:5]
     except Exception:
         pass
 
-    q = NEWS_QUERIES.get(pick) or (f"{pick} stock news India" if folder == "India" else f"{pick} market news")
-    encoded = urllib.parse.quote_plus(q)
+    # 2. Verified Google News RSS (strictly filtered by VERIFIED_SOURCES)
+    queries = [NEWS_QUERIES.get(pick) or (f"{pick} stock market India" if folder == "India" else f"{pick} market news")]
+    if folder == "India":
+        queries.append("NSE BSE Nifty India stock market")
+    elif folder == "Indian Forex":
+        queries.append("USD INR RBI forex India")
+    elif folder == "Crypto":
+        queries.append("Bitcoin Ethereum crypto market")
+    else:
+        queries.append("Gold Crude Oil Forex market")
+
     hl = "en-IN&gl=IN&ceid=IN:en" if folder in ("India", "Indian Forex") else "en-US&gl=US&ceid=US:en"
-    try:
-        r = requests.get(f"https://news.google.com/rss/search?q={encoded}&hl={hl}", timeout=8)
-        if r.status_code == 200:
+    for q in queries:
+        if len(items) >= 5:
+            break
+        try:
+            url = f"https://news.google.com/rss/search?q={urllib.parse.quote_plus(q)}&hl={hl}"
+            r = requests.get(url, timeout=8)
+            if r.status_code != 200:
+                continue
             root = ET.fromstring(r.text)
-            for node in root.findall(".//item")[:8]:
-                title = re.sub(r"\s+-\s+[^-]+$", "", (node.findtext("title") or "").strip()).strip()
+            for node in root.findall(".//item")[:25]:
+                raw_title = (node.findtext("title") or "").strip()
+                src_el = node.find("source")
+                src = (src_el.text or "").strip() if src_el is not None else ""
+                if not src and " - " in raw_title:
+                    src = raw_title.rsplit(" - ", 1)[-1].strip()
+                if not _is_verified_source(src):
+                    continue
+                title = re.sub(r"\s+-\s+[^-]+$", "", raw_title).strip()
+                if not title or title in seen:
+                    continue
                 link = (node.findtext("link") or "").strip()
-                if title and title not in seen:
-                    seen.add(title)
-                    items.append({"tag": pick, "title": title, "link": link})
+                desc = _clean_html(node.findtext("description") or "")
+                if desc.lower().startswith(title.lower()[:30]):
+                    desc = f"Verified report from {src} covering {pick} market movement."
+                pub_raw = (node.findtext("pubDate") or "").strip()
+                pub_lbl = " ".join(pub_raw.split()[:4]) if pub_raw else "Live"
+                seen.add(title)
+                items.append({"src": src, "title": title, "desc": desc, "link": link, "time": pub_lbl})
                 if len(items) >= 5:
                     break
-    except Exception:
-        pass
+        except Exception:
+            continue
 
-    for rt in RULE_ITEMS:
-        if rt["title"] not in seen:
-            seen.add(rt["title"])
-            items.append(rt)
-    return items[:10]
+    return items[:5]
 
 @st.cache_data(ttl=10)
 def fetch_oi(ikey, exp_date):
@@ -1033,35 +1094,49 @@ def run_live_section(fn, ref_sec):
     else:
         fn()
 
-def _mid_feed_body(folder, pick, symbol):
-    key = f"{folder}:{pick}:{symbol}"
-    items = fetch_mixed_feed(folder, pick, symbol)
-    if st.session_state.get("news_last_key") != key:
-        st.session_state["news_last_key"] = key
-        st.session_state["news_idx"] = 0
-    else:
-        st.session_state["news_idx"] = (st.session_state.get("news_idx", 0) + 1) % max(1, len(items))
-    idx = st.session_state["news_idx"] % len(items)
-    cur_n = items[idx]
-    tag_e = html.escape(cur_n["tag"])
-    title_e = html.escape(cur_n["title"])
-    if cur_n.get("link"):
-        lnk_e = html.escape(cur_n["link"], quote=True)
-        txt_h = f'<a href="{lnk_e}" target="_blank">{title_e}</a>'
-    else:
-        txt_h = title_e
-    st.markdown(
-        f'<div class="news-mid"><div class="news-mid-inner">'
-        f'<span class="news-tag">{tag_e} · {idx + 1}/{len(items)}</span>{txt_h}'
-        f'</div></div>',
-        unsafe_allow_html=True,
-    )
+def _verified_news_body(folder, pick, symbol):
+    nh1, nh2 = st.columns([5.2, 0.9])
+    with nh1:
+        now_t = datetime.now(IST).strftime("%H:%M:%S")
+        st.markdown(
+            f'<span class="row-nhdr"></span>'
+            f'<div class="vnews-hdr">✓ Verified News · {html.escape(pick)} · Auto 1m · {now_t}</div>',
+            unsafe_allow_html=True,
+        )
+    with nh2:
+        if st.button("⟳", key="news_ref_btn", help="News refresh karein"):
+            fetch_verified_news.clear()
+            safe_rerun_app()
 
-def render_mid_feed(folder, pick, symbol):
+    items = fetch_verified_news(folder, pick, symbol)
+    if not items:
+        st.caption("Verified sources se abhi koi naya update nahi aaya.")
+        return
+
+    cards = []
+    for n in items[:5]:
+        src_e = html.escape(n["src"])
+        tm_e = html.escape(n["time"])
+        tt_e = html.escape(n["title"])
+        ds_e = html.escape(n["desc"]) if n.get("desc") else ""
+        if n.get("link"):
+            lk_e = html.escape(n["link"], quote=True)
+            t_html = f'<a href="{lk_e}" target="_blank">{tt_e} ↗</a>'
+        else:
+            t_html = tt_e
+        d_html = f'<div class="vnews-desc">{ds_e}</div>' if ds_e else ""
+        cards.append(
+            f'<div class="vnews-card">'
+            f'<div class="vnews-top"><span class="vnews-src">✓ {src_e}</span><span class="vnews-time">{tm_e}</span></div>'
+            f'<div class="vnews-title">{t_html}</div>{d_html}</div>'
+        )
+    st.markdown('<div class="vnews-wrap">' + "".join(cards) + "</div>", unsafe_allow_html=True)
+
+def render_verified_news(folder, pick, symbol):
     if hasattr(st, "fragment"):
-        st.fragment(run_every="60s")(_mid_feed_body)(folder, pick, symbol)
+        st.fragment(run_every="60s")(_verified_news_body)(folder, pick, symbol)
     else:
-        _mid_feed_body(folder, pick, symbol)
+        _verified_news_body(folder, pick, symbol)
 
 def render_live_chart(df, p, symbol, pp=None):
     cdf = df.tail(40).copy()
@@ -1113,7 +1188,7 @@ def render_live_chart(df, p, symbol, pp=None):
         borderpad=2,
     )
     fig.update_layout(
-        height=205,
+        height=200,
         margin=dict(l=2, r=2, t=4, b=0),
         paper_bgcolor="#111827",
         plot_bgcolor="#111827",
@@ -1139,8 +1214,8 @@ def render_tv_chart(symbol, exec_tf):
     cid = "tv_" + re.sub(r"[^a-zA-Z0-9]", "_", f"{tv_sym}_{itv}")
 
     html_code = f"""
-    <div class="tradingview-widget-container" style="height:220px;width:100%;border-radius:10px;overflow:hidden;border:1px solid #1f2937;">
-      <div id="{cid}" style="height:220px;width:100%;"></div>
+    <div class="tradingview-widget-container" style="height:215px;width:100%;border-radius:10px;overflow:hidden;border:1px solid #1f2937;">
+      <div id="{cid}" style="height:215px;width:100%;"></div>
       <script src="https://s3.tradingview.com/tv.js"></script>
       <script>
         new TradingView.widget({{
@@ -1161,7 +1236,7 @@ def render_tv_chart(symbol, exec_tf):
       </script>
     </div>
     """
-    components.html(html_code, height=224)
+    components.html(html_code, height=219)
 
 def render_pct_move_panel(df):
     """Same Color Per-Candle % Move (Above Zero) — Blue bars + Yellow Avg Line + Signed % labels."""
@@ -1213,7 +1288,6 @@ def render_pct_move_panel(df):
         )
     )
 
-    # Highlight top 3 peaks + live last candle with signed % badges (like screenshot)
     vals = abs_pct.values
     peak_idxs = set()
     for i in range(1, len(vals) - 1):
@@ -1240,7 +1314,7 @@ def render_pct_move_panel(df):
 
     y_max = max(float(abs_pct.max()) * 1.35, 0.15)
     fig.update_layout(
-        height=125,
+        height=120,
         margin=dict(l=2, r=2, t=6, b=2),
         paper_bgcolor="#0d1321",
         plot_bgcolor="#0d1321",
@@ -1309,14 +1383,10 @@ def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
 
     p, atr, fib = cur["p"], cur["atr"], cur["fib"]
 
-    # India ke liye live Plotly candlestick chart (TradingView NSE/BSE block karta hai)
     if folder == "India":
         render_live_chart(df, p, symbol, pp)
 
-    # Pic jaisa Same Color Per-Candle % Move (Above Zero) panel + Yellow Avg Line
     render_pct_move_panel(df)
-
-    # Live per-candle % tape (pichle candle se kitna % upar/neeche)
     render_candle_tape(df)
 
     sup_pairs = [(lbl, v) for lbl, v in (
@@ -1375,13 +1445,7 @@ def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
     st.markdown(
         f'<div class="g2">'
         f'<div class="cd"><div class="lb">Spot ({exec_tf})</div><div class="vl">{fp(p, symbol)}</div><div class="sb"><span style="color:{chg_clr};font-weight:700">{cur["chg"]:+.2f}%</span> · H:{fp(cur["dh"], symbol)} L:{fp(cur["dl"], symbol)}</div></div>'
-        f'<div class="cd"><div class="lb">Setup · {near_note}</div><div class="vl-sm"><span class="{zone_cls}">{zone_txt}</span></div><div class="sb">{cur["candle"]}</div></div></div>',
-        unsafe_allow_html=True,
-    )
-
-    render_mid_feed(folder, pick, symbol)
-
-    st.markdown(
+        f'<div class="cd"><div class="lb">Setup · {near_note}</div><div class="vl-sm"><span class="{zone_cls}">{zone_txt}</span></div><div class="sb">{cur["candle"]}</div></div></div>'
         f'<div class="g2">'
         f'<div class="cd"><div class="lb">CE Target (1:1.5 / 1:2)</div><div class="vl-sm" style="color:#00d09c">{fp(ce_t1, symbol)} / {fp(ce_t2, symbol)}</div><div class="sb">Strike: {ce_strike}</div></div>'
         f'<div class="cd"><div class="lb">PE Target (1:1.5 / 1:2)</div><div class="vl-sm" style="color:#ff7b5f">{fp(pe_t1, symbol)} / {fp(pe_t2, symbol)}</div><div class="sb">Strike: {pe_strike}</div></div></div>',
@@ -1452,7 +1516,10 @@ def render_terminal():
 
     st.selectbox("Setup Tag", SETUP_TAGS, key="sel_setup", label_visibility="collapsed")
 
-    # Non-India ke liye Live TradingView Chart (5s fragment ke bahar taaki flicker na ho)
+    # 4-5 Verified News Cards (auto 1m refresh + manual refresh button)
+    render_verified_news(folder, pick, symbol)
+
+    # Non-India ke liye Live TradingView Chart
     if folder != "India":
         render_tv_chart(symbol, exec_tf)
 
