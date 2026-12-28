@@ -99,7 +99,59 @@ FOLDERS = {
         "Brent Crude": "BZ=F", "Natural Gas": "NG=F", "Copper": "HG=F", "Custom": "",
     },
 }
+
+ASSET_BADGES = {
+    "NIFTY 50": ("N50", "#38bdf8"),
+    "BANKNIFTY": ("BNK", "#a78bfa"),
+    "FINNIFTY": ("FIN", "#34d399"),
+    "MIDCPNIFTY": ("MID", "#f59e0b"),
+    "SENSEX": ("BSX", "#f97316"),
+    "RELIANCE": ("RIL", "#60a5fa"),
+    "HDFCBANK": ("HDB", "#3b82f6"),
+    "ICICIBANK": ("ICI", "#fb923c"),
+    "SBIN": ("SBI", "#0ea5e9"),
+    "INFY": ("INF", "#22d3ee"),
+    "TCS": ("TCS", "#818cf8"),
+    "AXISBANK": ("AXS", "#f472b6"),
+    "KOTAKBANK": ("KTK", "#fb7185"),
+    "USD/INR": ("₹$", "#00d09c"),
+    "GBP/INR": ("₹£", "#38bdf8"),
+    "EUR/INR": ("₹€", "#f5b841"),
+    "JPY/INR": ("₹¥", "#c084fc"),
+    "EUR/USD": ("€$", "#60a5fa"),
+    "GBP/USD": ("£$", "#34d399"),
+    "USD/JPY": ("$¥", "#f472b6"),
+    "AUD/USD": ("A$", "#fbbf24"),
+    "USD/CAD": ("C$", "#fb7185"),
+    "BTC/USD": ("₿", "#f59e0b"),
+    "ETH/USD": ("Ξ", "#818cf8"),
+    "SOL/USD": ("◎", "#2dd4bf"),
+    "BNB/USD": ("BNB", "#eab308"),
+    "XRP/USD": ("XRP", "#38bdf8"),
+    "DOGE/USD": ("Ð", "#facc15"),
+    "ADA/USD": ("ADA", "#60a5fa"),
+    "Gold": ("Au", "#facc15"),
+    "Silver": ("Ag", "#cbd5e1"),
+    "WTI Crude Oil": ("WTI", "#fb7b5f"),
+    "Brent Crude": ("BRT", "#f97316"),
+    "Natural Gas": ("GAS", "#38bdf8"),
+    "Copper": ("Cu", "#d97706"),
+}
+FOLDER_ICONS = {
+    "India": "🇮🇳",
+    "Indian Forex": "₹",
+    "Forex": "🌐",
+    "Crypto": "₿",
+    "Oil / Gas / Metals": "◆",
+}
 SETUP_TAGS = ["Support S/R", "Resistance S/R", "Pivot Level", "Fib 0.618", "Fib 0.500", "Breakout", "Candle"]
+
+def asset_badge_html(name, folder="India"):
+    code, clr = ASSET_BADGES.get(name, (FOLDER_ICONS.get(folder, "⚡"), "#94a3b8"))
+    return (
+        f'<span class="a-logo" style="border-color:{clr}55;color:{clr};background:{clr}18">{code}</span>'
+        f'<b>{name}</b>'
+    )
 
 def get_secret(k):
     try:
@@ -199,10 +251,12 @@ def get_bg_css():
     return ".stApp{background:#0b0f17!important}"
 
 st.markdown(f"""<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap');
 {get_bg_css()}
 html, body, .stApp {{
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
   color: #f1f5f9 !important;
+  font-variant-numeric: tabular-nums !important;
 }}
 .block-container {{
   padding: 0.35rem 0.55rem 4.8rem !important;
@@ -407,6 +461,21 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   border-radius: 11px;
   padding: 6px 10px;
 }}
+.a-logo {{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 18px;
+  padding: 0 5px;
+  margin-right: 5px;
+  border-radius: 6px;
+  border: 1px solid #334155;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  vertical-align: middle;
+}}
 .bar a {{
   color: #60a5fa;
   text-decoration: none;
@@ -459,15 +528,16 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   font-size: 9.5px;
   color: #94a3b8;
   font-weight: 700;
-  letter-spacing: 0.35px;
+  letter-spacing: 0.45px;
   text-transform: uppercase;
 }}
 .vl {{
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 800;
   color: #f8fafc;
   line-height: 1.2;
   margin-top: 1px;
+  letter-spacing: -0.2px;
 }}
 .vl-sm {{
   font-size: 13.5px;
@@ -527,7 +597,7 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   font-weight: 800;
   color: #cbd5e1;
   margin: 5px 0 2px 2px;
-  letter-spacing: 0.3px;
+  letter-spacing: 0.4px;
   text-transform: uppercase;
 }}
 .t-card {{
@@ -862,7 +932,8 @@ def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
     else:
         mkt_badge = '<span class="mkt-live">24H</span>'
 
-    st.markdown(f'<div class="bar"><span>{dot}<b>{folder} · {pick}</b> · {exec_tf} · {now_s}{mkt_badge}</span>{tv_lnk}</div>', unsafe_allow_html=True)
+    badge_h = asset_badge_html(pick, folder)
+    st.markdown(f'<div class="bar"><span>{dot}{badge_h} · {exec_tf} · {now_s}{mkt_badge}</span>{tv_lnk}</div>', unsafe_allow_html=True)
 
     chg_clr = "#00d09c" if cur["chg"] >= 0 else "#ff7b5f"
     st.markdown(
@@ -912,12 +983,12 @@ def render_terminal():
     r1a, r1b = st.columns(2)
     with r1a:
         st.markdown('<span class="row-2"></span>', unsafe_allow_html=True)
-        folder = st.selectbox("Folder", cat_keys, key="sel_folder", label_visibility="collapsed")
+        folder = st.selectbox("Folder", cat_keys, key="sel_folder", format_func=lambda k: f"{FOLDER_ICONS.get(k, '⚡')} {k}", label_visibility="collapsed")
     assets = list(FOLDERS[folder].keys())
     if st.session_state["sel_pick"] not in assets:
         st.session_state["sel_pick"] = assets[0]
     with r1b:
-        pick = st.selectbox("Asset", assets, key="sel_pick", label_visibility="collapsed")
+        pick = st.selectbox("Asset", assets, key="sel_pick", format_func=lambda a: f"{ASSET_BADGES[a][0]} · {a}" if a in ASSET_BADGES else a, label_visibility="collapsed")
 
     symbol = FOLDERS[folder][pick]
     if not symbol:
@@ -949,7 +1020,7 @@ def render_oi():
     oc1, oc2 = st.columns(2)
     with oc1:
         st.markdown('<span class="row-2"></span>', unsafe_allow_html=True)
-        idx_name = st.selectbox("OI Index", oi_names, index=0, key="oi_idx_sel", label_visibility="collapsed")
+        idx_name = st.selectbox("OI Index", oi_names, index=0, key="oi_idx_sel", format_func=lambda a: f"{ASSET_BADGES[a][0]} · {a}" if a in ASSET_BADGES else a, label_visibility="collapsed")
     ikey, def_exp, step, yf_s = UP_IDX[idx_name]
     with oc2:
         exp_opt = st.selectbox("Expiry", [def_exp, "current_month" if def_exp == "current_week" else "current_week", "Custom YYYY-MM-DD"], key="oi_exp_sel", label_visibility="collapsed")
@@ -971,7 +1042,7 @@ def render_oi():
     tot_ce, tot_pe = float(df_oi["CE OI"].sum()), float(df_oi["PE OI"].sum())
     pcr = tot_pe / tot_ce if tot_ce > 0 else 0.0
     st.markdown(
-        f'<div class="bar"><span><span class="pulse"></span><b>{idx_name} LIVE OI</b> · {exp_lbl} · Spot {spot:.2f}</span><span>PCR {pcr:.2f}</span></div>'
+        f'<div class="bar"><span><span class="pulse"></span>{asset_badge_html(idx_name, "India")} · {exp_lbl} · Spot {spot:.2f}</span><span>PCR {pcr:.2f}</span></div>'
         f'<div class="g2"><div class="cd"><div class="lb">Call Wall</div><div class="vl" style="color:#ff7b5f">{cw_r["Strike"]:.0f}</div><div class="sb">{cw_r["CE OI"] / 1e5:.2f}L OI</div></div>'
         f'<div class="cd"><div class="lb">Put Wall</div><div class="vl" style="color:#00d09c">{pw_r["Strike"]:.0f}</div><div class="sb">{pw_r["PE OI"] / 1e5:.2f}L OI</div></div></div>',
         unsafe_allow_html=True,
@@ -1033,7 +1104,7 @@ def render_journal_live():
             tag_h = f'<span class="tag">{lt.get("setup", "")}</span>' if lt.get("setup") else ""
             st.markdown(
                 f'<div class="t-card">'
-                f'<div class="t-top"><span class="t-title">#{lt["id"]} {lt["asset"]} · {lt.get("strike", lt["side"])}{tag_h}</span>'
+                f'<div class="t-top"><span class="t-title">#{lt["id"]} {asset_badge_html(lt["asset"])} · {lt.get("strike", lt["side"])}{tag_h}</span>'
                 f'<span class="t-pnl" style="color:{clr}">{fmt_rs(n_pnl)}</span></div>'
                 f'<div class="t-meta">Spot {lt["entry"]:.2f} → Live {cur_sp:.2f} ({pts:+.2f} pts) · Lot {lt["lot"]}<br>'
                 f'Gross {fmt_rs(g_pnl)} · Tax -{fmt_rs(tx_rs, signed=False)} · {lt["date"]} {lt["entry_time"]} · Dur {dur}</div></div>',
@@ -1093,49 +1164,11 @@ def render_journal():
                     tag_h = f'<span class="tag">{t.get("setup", "")}</span>' if t.get("setup") else ""
                     st.markdown(
                         f'<div class="t-card">'
-                        f'<div class="t-top"><span class="t-title">#{t["id"]} {t["asset"]} · {t.get("strike", "SPOT")}{tag_h}</span>'
+                        f'<div class="t-top"><span class="t-title">#{t["id"]} {asset_badge_html(t["asset"])} · {t.get("strike", "SPOT")}{tag_h}</span>'
                         f'<span class="t-pnl" style="color:{clr}">{fmt_rs(net_v)}</span></div>'
                         f'<div class="t-meta">{t["date"]} · {t["entry_time"]} → {t["exit_time"]} ({t["duration"]}) · Lot {t["lot"]}<br>'
                         f'Spot {t["entry"]} → {t.get("exit", "-")} · Gross {fmt_rs(grs_v)} · Tax {fmt_rs(tax_v, signed=False)} · {t["status"]}</div></div>',
                         unsafe_allow_html=True,
                     )
                     csv_rows.append({
-                        "ID": t["id"], "Date": t["date"], "Entry": t["entry_time"], "Exit": t["exit_time"],
-                        "Dur": t["duration"], "Asset": t["asset"], "Strike": t.get("strike", "SPOT"),
-                        "Setup": t.get("setup", ""), "Lot": t["lot"], "Spot": t["entry"],
-                        "Exit Spot": t.get("exit", "-"), "Status": t["status"],
-                        "Gross": grs_v, "Tax 20%": tax_v, "Net PnL": net_v,
-                    })
-                buf = io.StringIO()
-                w = csv.DictWriter(buf, fieldnames=list(csv_rows[0].keys()))
-                w.writeheader()
-                w.writerows(csv_rows)
-                st.download_button("⬇️ Download CSV", buf.getvalue(), file_name="trade_history_net.csv", mime="text/csv")
-            else:
-                st.caption("Is filter mein koi trade nahi hai.")
-        else:
-            st.caption("Abhi history clean hai. Kal se jo bhi trade exit karoge wo yahan save hoga.")
-
-pg = st.session_state["page"]
-if pg == "Terminal":
-    render_terminal()
-elif pg == "OI Chart":
-    render_oi()
-else:
-    render_journal()
-
-# Fixed horizontal 3-tab bottom navigation bar
-n1, n2, n3 = st.columns(3)
-with n1:
-    st.markdown('<span class="nav-pin"></span>', unsafe_allow_html=True)
-    if st.button("⚡ Desk", type="primary" if pg == "Terminal" else "secondary", key="nav_desk"):
-        st.session_state["page"] = "Terminal"
-        st.rerun()
-with n2:
-    if st.button("📊 OI", type="primary" if pg == "OI Chart" else "secondary", key="nav_oi"):
-        st.session_state["page"] = "OI Chart"
-        st.rerun()
-with n3:
-    if st.button("📒 Log", type="primary" if pg == "Journal" else "secondary", key="nav_log"):
-        st.session_state["page"] = "Journal"
-        st.rerun()
+                        "ID": t["id"], "Date": t["date"], "Entry": t["entry_time"], "Exit": t["exit
