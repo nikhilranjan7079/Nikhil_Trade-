@@ -198,7 +198,7 @@ footer,
   display: none !important;
 }}
 div[data-testid="stVerticalBlock"] {{
-  gap: 0.4rem !important;
+  gap: 0.45rem !important;
 }}
 div[data-testid="stSelectbox"] label {{
   display: none !important;
@@ -263,8 +263,9 @@ div[data-testid="stHorizontalBlock"]:has(.row-3e) {{
   flex-wrap: nowrap !important;
   align-items: center !important;
   gap: 6px !important;
-  margin: 8px 0 4px 0 !important;
-  padding-top: 2px !important;
+  margin-top: 16px !important;
+  margin-bottom: 10px !important;
+  padding-top: 6px !important;
 }}
 div[data-testid="stHorizontalBlock"]:has(.row-2) > div[data-testid="stColumn"],
 div[data-testid="stHorizontalBlock"]:has(.row-2) > div[data-testid="column"] {{
@@ -426,7 +427,7 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   50% {{ opacity: 0.35; transform: scale(0.8); }}
   100% {{ opacity: 1; transform: scale(1); }}
 }}
-.g2 {{ display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 4px; }}
+.g2 {{ display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 4px; margin-bottom: 14px; }}
 .g3 {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 4px; }}
 .g5 {{ display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 4px; }}
 .cd {{
