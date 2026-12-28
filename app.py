@@ -1017,6 +1017,42 @@ def render_mid_feed(folder, pick, symbol):
     else:
         _mid_feed_body(folder, pick, symbol)
 
+def render_live_chart(df, p, symbol, pp=None):
+    cdf = df.tail(45).copy()
+    if cdf.empty:
+        return
+    x_lbl = cdf.index.strftime("%H:%M") if len(cdf) > 1 and (cdf.index[-1] - cdf.index[0]).days < 5 else cdf.index.strftime("%d %b")
+    fig = go.Figure(
+        data=[
+            go.Candlestick(
+                x=x_lbl,
+                open=cdf["Open"],
+                high=cdf["High"],
+                low=cdf["Low"],
+                close=cdf["Close"],
+                increasing_line_color="#00d09c",
+                increasing_fillcolor="#00d09c",
+                decreasing_line_color="#ff7b5f",
+                decreasing_fillcolor="#ff7b5f",
+                name=symbol,
+            )
+        ]
+    )
+    fig.add_hline(y=p, line_dash="dot", line_color="#f5b841", line_width=1)
+    if pp is not None:
+        fig.add_hline(y=pp, line_dash="dash", line_color="#60a5fa", line_width=1, opacity=0.6)
+    fig.update_layout(
+        height=210,
+        margin=dict(l=4, r=4, t=6, b=4),
+        paper_bgcolor="#111827",
+        plot_bgcolor="#111827",
+        font=dict(color="#94a3b8", size=10),
+        xaxis=dict(rangeslider=dict(visible=False), showgrid=False, nticks=5),
+        yaxis=dict(side="right", showgrid=True, gridcolor="#1f2937"),
+        showlegend=False,
+    )
+    st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+
 def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
     per = "5d" if exec_tf in ("1m", "5m") else ("1mo" if exec_tf == "15m" else "6mo")
     df = fetch(symbol, per, exec_tf)
@@ -1096,8 +1132,9 @@ def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
         unsafe_allow_html=True,
     )
 
-    # Live floating mid-strip (non-blocking: cards aur CE/PE ke beech)
+    # Live floating mid-strip + live candlestick chart
     render_mid_feed(folder, pick, symbol)
+    render_live_chart(df, p, symbol, pp)
 
     st.markdown(
         f'<div class="g2">'
