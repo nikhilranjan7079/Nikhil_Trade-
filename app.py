@@ -55,14 +55,21 @@ STEPS = {"^NSEI": 50, "^NSEBANK": 100, "NIFTY_FIN_SERVICE.NS": 50, "NIFTY_MID_SE
 TV_MAP = {
     "^NSEI": "NSE:NIFTY",
     "^NSEBANK": "NSE:BANKNIFTY",
+    "NIFTY_FIN_SERVICE.NS": "NSE:CNXFINANCE",
+    "NIFTY_MID_SELECT.NS": "NSE:NIFTY_MID_SELECT",
     "^BSESN": "BSE:SENSEX",
     "USDINR=X": "FX_IDC:USDINR",
     "GBPINR=X": "FX_IDC:GBPINR",
     "EURINR=X": "FX_IDC:EURINR",
     "JPYINR=X": "FX_IDC:JPYINR",
-    "GC=F": "COMEX:GC1!",
-    "SI=F": "COMEX:SI1!",
-    "CL=F": "NYMEX:CL1!",
+    "EURUSD=X": "FX:EURUSD",
+    "GBPUSD=X": "FX:GBPUSD",
+    "USDJPY=X": "FX:USDJPY",
+    "AUDUSD=X": "FX:AUDUSD",
+    "USDCAD=X": "FX:USDCAD",
+    "GC=F": "OANDA:XAUUSD",
+    "SI=F": "OANDA:XAGUSD",
+    "CL=F": "TVC:USOIL",
     "BZ=F": "TVC:UKOIL",
     "NG=F": "NYMEX:NG1!",
     "HG=F": "COMEX:HG1!",
@@ -1024,88 +1031,6 @@ def render_mid_feed(folder, pick, symbol):
     else:
         _mid_feed_body(folder, pick, symbol)
 
-def render_live_chart(df, p, symbol, pp=None):
-    cdf = df.tail(40).copy()
-    if cdf.empty:
-        return
-    is_intra = len(cdf) > 1 and (cdf.index[-1] - cdf.index[0]).days < 5
-    x_lbl = cdf.index.strftime("%H:%M") if is_intra else cdf.index.strftime("%d %b")
-    pct_s = ((cdf["Close"] - cdf["Open"]) / cdf["Open"].replace(0, np.nan) * 100).fillna(0.0)
-    hover_txt = [
-        f"{t}<br>O: {fp(o, symbol)} | C: {fp(c, symbol)}<br>Move: {pc:+.2f}%"
-        for t, o, c, pc in zip(x_lbl, cdf["Open"], cdf["Close"], pct_s)
-    ]
-
-    fig = go.Figure(
-        data=[
-            go.Candlestick(
-                x=x_lbl,
-                open=cdf["Open"],
-                high=cdf["High"],
-                low=cdf["Low"],
-                close=cdf["Close"],
-                increasing_line_color="#00d09c",
-                increasing_fillcolor="#00d09c",
-                decreasing_line_color="#ff7b5f",
-                decreasing_fillcolor="#ff7b5f",
-                text=hover_txt,
-                hoverinfo="text",
-                name=symbol,
-            )
-        ]
-    )
-    fig.add_hline(y=p, line_dash="dot", line_color="#f5b841", line_width=1)
-    if pp is not None:
-        fig.add_hline(y=pp, line_dash="dash", line_color="#60a5fa", line_width=1, opacity=0.55)
-
-    last_pct = float(pct_s.iloc[-1])
-    last_clr = "#00d09c" if last_pct >= 0 else "#ff7b5f"
-    fig.add_annotation(
-        x=x_lbl[-1],
-        y=p,
-        text=f"LIVE {last_pct:+.2f}%",
-        showarrow=False,
-        xanchor="right",
-        yanchor="bottom",
-        font=dict(color=last_clr, size=10, family="Inter"),
-        bgcolor="rgba(17,24,39,0.88)",
-        bordercolor=last_clr,
-        borderwidth=1,
-        borderpad=2,
-    )
-    fig.update_layout(
-        height=205,
-        margin=dict(l=2, r=2, t=4, b=0),
-        paper_bgcolor="#111827",
-        plot_bgcolor="#111827",
-        font=dict(color="#94a3b8", size=9.5),
-        xaxis=dict(rangeslider=dict(visible=False), showgrid=False, nticks=5),
-        yaxis=dict(side="right", showgrid=True, gridcolor="#1f2937"),
-        showlegend=False,
-    )
-    st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
-
-    # Zero-gap live candle % tape right below the chart
-    tail_n = min(6, len(cdf))
-    cells = []
-    for i in range(-tail_n, 0):
-        t_lbl = "LIVE" if i == -1 else x_lbl[i]
-        pc = float(pct_s.iloc[i])
-        clr = "#00d09c" if pc >= 0 else "#ff7b5f"
-        bg = "rgba(0,208,156,0.12)" if pc >= 0 else "rgba(235,91,60,0.12)"
-        bdr = "rgba(0,208,156,0.45)" if i == -1 and pc >= 0 else ("rgba(235,91,60,0.45)" if i == -1 else "#1f2937")
-        cells.append(
-            f'<div style="background:{bg};border:1px solid {bdr};border-radius:7px;padding:3px 2px;text-align:center;">'
-            f'<div style="font-size:8.5px;color:#94a3b8;font-weight:700;">{t_lbl}</div>'
-            f'<div style="font-size:10px;color:{clr};font-weight:800;">{pc:+.2f}%</div></div>'
-        )
-    st.markdown(
-        f'<div style="display:grid;grid-template-columns:repeat({tail_n},1fr);gap:4px;margin-top:-10px;margin-bottom:4px;">'
-        + "".join(cells)
-        + "</div>",
-        unsafe_allow_html=True,
-    )
-
 def render_tv_chart(symbol, exec_tf):
     tv_sym = TV_MAP.get(symbol)
     if not tv_sym:
@@ -1115,15 +1040,18 @@ def render_tv_chart(symbol, exec_tf):
             tv_sym = "BSE:" + symbol.replace(".BO", "")
         elif symbol.endswith("=X"):
             tv_sym = "FX_IDC:" + symbol.replace("=X", "")
+        elif symbol.endswith("-USD"):
+            tv_sym = "BINANCE:" + symbol.replace("-USD", "USDT")
         else:
             tv_sym = symbol
 
     tf_map = {"1m": "1", "5m": "5", "15m": "15", "1h": "60", "1d": "D"}
     itv = tf_map.get(exec_tf, "5")
+    cid = "tv_" + re.sub(r"[^a-zA-Z0-9]", "_", f"{tv_sym}_{itv}")
 
     html_code = f"""
-    <div class="tradingview-widget-container" style="height:230px;width:100%;border-radius:10px;overflow:hidden;">
-      <div id="tv_chart" style="height:230px;width:100%;"></div>
+    <div class="tradingview-widget-container" style="height:230px;width:100%;border-radius:10px;overflow:hidden;border:1px solid #1f2937;">
+      <div id="{cid}" style="height:230px;width:100%;"></div>
       <script src="https://s3.tradingview.com/tv.js"></script>
       <script>
         new TradingView.widget({{
@@ -1137,14 +1065,42 @@ def render_tv_chart(symbol, exec_tf):
           "backgroundColor": "#111827",
           "gridColor": "#1f2937",
           "hide_top_toolbar": true,
-          "hide_legend": true,
+          "hide_legend": false,
           "save_image": false,
-          "container_id": "tv_chart"
+          "container_id": "{cid}"
         }});
       </script>
     </div>
     """
-    components.html(html_code, height=235)
+    components.html(html_code, height=234)
+
+def render_candle_tape(df):
+    cdf = df.tail(6).copy()
+    if cdf.empty:
+        return
+    is_intra = len(cdf) > 1 and (cdf.index[-1] - cdf.index[0]).days < 5
+    x_lbl = cdf.index.strftime("%H:%M") if is_intra else cdf.index.strftime("%d %b")
+    pct_s = ((cdf["Close"] - cdf["Open"]) / cdf["Open"].replace(0, np.nan) * 100).fillna(0.0)
+    tail_n = len(cdf)
+    cells = []
+    for i in range(tail_n):
+        is_last = i == (tail_n - 1)
+        t_lbl = "LIVE" if is_last else x_lbl[i]
+        pc = float(pct_s.iloc[i])
+        clr = "#00d09c" if pc >= 0 else "#ff7b5f"
+        bg = "rgba(0,208,156,0.12)" if pc >= 0 else "rgba(235,91,60,0.12)"
+        bdr = "rgba(0,208,156,0.5)" if is_last and pc >= 0 else ("rgba(235,91,60,0.5)" if is_last else "#1f2937")
+        cells.append(
+            f'<div style="background:{bg};border:1px solid {bdr};border-radius:7px;padding:3px 2px;text-align:center;">'
+            f'<div style="font-size:8.5px;color:#94a3b8;font-weight:700;">{t_lbl}</div>'
+            f'<div style="font-size:10px;color:{clr};font-weight:800;">{pc:+.2f}%</div></div>'
+        )
+    st.markdown(
+        f'<div style="display:grid;grid-template-columns:repeat({tail_n},1fr);gap:4px;margin-top:-6px;margin-bottom:4px;">'
+        + "".join(cells)
+        + "</div>",
+        unsafe_allow_html=True,
+    )
 
 def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
     per = "5d" if exec_tf in ("1m", "5m") else ("1mo" if exec_tf == "15m" else "6mo")
@@ -1153,6 +1109,9 @@ def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
     if not cur:
         st.error(f"{symbol} ({exec_tf}) ka data abhi unavailable hai.")
         return
+
+    # Zero-gap live candle % tape right below the live TradingView chart
+    render_candle_tape(df)
 
     ddf = fetch(symbol, "6mo", "1d")
     pdh = pdl = pp = r1 = r2 = r3 = s1 = s2 = s3 = None
@@ -1225,12 +1184,7 @@ def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
         unsafe_allow_html=True,
     )
 
-    # Live floating mid-strip + Auto-switched live chart (India = Plotly + % tape, Others = TradingView)
     render_mid_feed(folder, pick, symbol)
-    if folder == "India":
-        render_live_chart(df, p, symbol, pp)
-    else:
-        render_tv_chart(symbol, exec_tf)
 
     st.markdown(
         f'<div class="g2">'
@@ -1302,6 +1256,10 @@ def render_terminal():
             safe_rerun_app()
 
     st.selectbox("Setup Tag", SETUP_TAGS, key="sel_setup", label_visibility="collapsed")
+
+    # Live TradingView Chart (5s fragment ke bahar taaki flicker na ho, aur asset/TF change par turant badle)
+    render_tv_chart(symbol, exec_tf)
+
     ref_sec = {"⚡ 5s": 5, "⚡ 15s": 15, "⚡ 30s": 30, "⚡ 60s": 60, "Off": 0}[ref_opt]
     run_live_section(lambda: render_terminal_live(folder, pick, symbol, exec_tf, ref_sec), ref_sec)
 
