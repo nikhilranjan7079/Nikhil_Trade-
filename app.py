@@ -305,7 +305,7 @@ html, body, .stApp {{
   font-variant-numeric: tabular-nums !important;
 }}
 .block-container {{
-  padding: 0.15rem 0.4rem 4.3rem !important;
+  padding: 0.25rem 0.45rem 4.6rem !important;
   max-width: 780px !important;
 }}
 header[data-testid="stHeader"],
@@ -317,13 +317,17 @@ footer,
   display: none !important;
 }}
 div[data-testid="stVerticalBlock"] {{
-  gap: 0.16rem !important;
+  gap: 0.28rem !important;
+}}
+div[data-testid="stPlotlyChart"] {{
+  margin: 0 !important;
+  overflow: hidden !important;
 }}
 div[data-testid="stSelectbox"] label {{
   display: none !important;
 }}
 
-/* Ultra-slim top select boxes (red mark fix) */
+/* Ultra-slim top select boxes */
 div[data-testid="stSelectbox"] div[data-baseweb="select"] {{
   min-height: 24px !important;
 }}
@@ -361,12 +365,11 @@ div[data-testid="stTextInput"] input {{
   padding: 0 6px !important;
 }}
 
-/* Hide CSS marker elements completely */
+/* Hide CSS marker elements completely (only standalone markers) */
 div[data-testid="stElementContainer"]:has(.row-2),
 div[data-testid="stElementContainer"]:has(.row-4t),
 div[data-testid="stElementContainer"]:has(.row-3e),
 div[data-testid="stElementContainer"]:has(.row-hdr),
-div[data-testid="stElementContainer"]:has(.row-nhdr),
 div[data-testid="stElementContainer"]:has(.nav-pin),
 div[data-testid="stElementContainer"]:has(.btn-ce),
 div[data-testid="stElementContainer"]:has(.btn-pe),
@@ -375,7 +378,6 @@ div[data-testid="element-container"]:has(.row-2),
 div[data-testid="element-container"]:has(.row-4t),
 div[data-testid="element-container"]:has(.row-3e),
 div[data-testid="element-container"]:has(.row-hdr),
-div[data-testid="element-container"]:has(.row-nhdr),
 div[data-testid="element-container"]:has(.nav-pin),
 div[data-testid="element-container"]:has(.btn-ce),
 div[data-testid="element-container"]:has(.btn-pe),
@@ -383,6 +385,9 @@ div[data-testid="element-container"]:has(.btn-exit) {{
   display: none !important;
   margin: 0 !important;
   padding: 0 !important;
+}}
+.row-nhdr {{
+  display: none !important;
 }}
 
 /* Force true horizontal rows on mobile */
@@ -404,7 +409,7 @@ div[data-testid="stHorizontalBlock"]:has(.row-3e) {{
   align-items: center !important;
   gap: 4px !important;
   margin-top: 4px !important;
-  margin-bottom: 3px !important;
+  margin-bottom: 4px !important;
 }}
 div[data-testid="stHorizontalBlock"]:has(.row-2) > div[data-testid="stColumn"],
 div[data-testid="stHorizontalBlock"]:has(.row-2) > div[data-testid="column"] {{
@@ -448,14 +453,14 @@ div[data-testid="stHorizontalBlock"]:has(.row-3e) > div:nth-child(3) {{ flex: 1 
 div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(1) {{ flex: 0 0 84% !important; }}
 div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(2) {{ flex: 1 1 0 !important; }}
 
-/* Horizontal Swipeable Verified News Cards (saves ~320px vertical space, same text size) */
+/* Horizontal Swipeable Verified News Cards */
 .vnews-hdr {{
   font-size: 10px;
   font-weight: 800;
   color: #00d09c;
   letter-spacing: 0.3px;
   text-transform: uppercase;
-  padding: 0 2px;
+  padding: 2px 2px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -467,7 +472,7 @@ div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(2) {{ flex: 1
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
-  padding-bottom: 2px;
+  padding-bottom: 3px;
   margin-bottom: 2px;
 }}
 .vnews-wrap::-webkit-scrollbar {{
@@ -478,14 +483,14 @@ div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(2) {{ flex: 1
   border-radius: 4px;
 }}
 .vnews-card {{
-  flex: 0 0 82%;
-  max-width: 310px;
+  flex: 0 0 84%;
+  max-width: 320px;
   scroll-snap-align: start;
   background: #111827;
   border: 1px solid #1f2937;
   border-left: 3px solid #00d09c;
   border-radius: 9px;
-  padding: 5px 8px;
+  padding: 6px 8px;
 }}
 .vnews-top {{
   display: flex;
@@ -590,7 +595,7 @@ div.stDownloadButton > button {{
   color: #e2e8f0 !important;
   font-size: 12px !important;
   font-weight: 700 !important;
-  min-height: 31px !important;
+  min-height: 32px !important;
   padding: 3px 6px !important;
   white-space: nowrap !important;
   transition: transform 0.08s ease, border-color 0.15s ease !important;
@@ -614,7 +619,7 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   color: #ff947d !important;
 }}
 
-/* Top Bar & Cards (same text size, compact padding) */
+/* Top Bar & Cards */
 .bar {{
   display: flex;
   justify-content: space-between;
@@ -624,7 +629,8 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   background: #111827;
   border: 1px solid #1f2937;
   border-radius: 9px;
-  padding: 4px 8px;
+  padding: 5px 9px;
+  margin-top: 2px;
 }}
 .a-logo {{
   display: inline-flex;
@@ -687,21 +693,21 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   background: #0d1321;
   border: 1px solid #1f2937;
   border-bottom: none;
-  border-radius: 7px 7px 0 0;
-  padding: 3px 7px;
-  margin-top: 2px;
+  border-radius: 8px 8px 0 0;
+  padding: 4px 8px;
+  margin-top: 4px;
   display: flex;
   justify-content: space-between;
   align-items: center;
 }}
-.g2 {{ display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 2px; margin-bottom: 3px; }}
-.g3 {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 2px; }}
-.g5 {{ display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; margin-top: 2px; }}
+.g2 {{ display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 3px; margin-bottom: 4px; }}
+.g3 {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 3px; }}
+.g5 {{ display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 3px; }}
 .cd {{
   background: #111827;
   border: 1px solid #1f2937;
   border-radius: 10px;
-  padding: 5px 8px;
+  padding: 6px 9px;
 }}
 .lb {{
   font-size: 9.5px;
@@ -714,7 +720,7 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   font-size: 16.5px;
   font-weight: 800;
   color: #f8fafc;
-  line-height: 1.15;
+  line-height: 1.18;
   margin-top: 1px;
   letter-spacing: -0.2px;
 }}
@@ -727,7 +733,7 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
 .sb {{
   font-size: 10px;
   color: #94a3b8;
-  margin-top: 1px;
+  margin-top: 2px;
   line-height: 1.2;
 }}
 .b-buy {{
@@ -759,11 +765,11 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
 }}
 .lv {{
   border-radius: 8px;
-  padding: 3px 2px;
+  padding: 4px 2px;
   text-align: center;
   font-size: 10.5px;
   font-weight: 700;
-  line-height: 1.18;
+  line-height: 1.2;
   border: 1px solid transparent;
 }}
 .lr {{ background: rgba(235, 91, 60, 0.14); color: #ff947d; border-color: rgba(235, 91, 60, 0.25); }}
@@ -775,7 +781,7 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   font-size: 10px;
   font-weight: 800;
   color: #cbd5e1;
-  margin: 3px 0 1px 2px;
+  margin: 4px 0 2px 2px;
   letter-spacing: 0.35px;
   text-transform: uppercase;
 }}
@@ -1219,8 +1225,8 @@ def render_live_chart(df, p, symbol, pp=None):
         borderpad=2,
     )
     fig.update_layout(
-        height=148,
-        margin=dict(l=2, r=2, t=2, b=0),
+        height=155,
+        margin=dict(l=2, r=2, t=4, b=4),
         paper_bgcolor="#111827",
         plot_bgcolor="#111827",
         font=dict(color="#94a3b8", size=9),
@@ -1245,8 +1251,8 @@ def render_tv_chart(symbol, exec_tf):
     cid = "tv_" + re.sub(r"[^a-zA-Z0-9]", "_", f"{tv_sym}_{itv}")
 
     html_code = f"""
-    <div class="tradingview-widget-container" style="height:165px;width:100%;border-radius:9px;overflow:hidden;border:1px solid #1f2937;">
-      <div id="{cid}" style="height:165px;width:100%;"></div>
+    <div class="tradingview-widget-container" style="height:170px;width:100%;border-radius:9px;overflow:hidden;border:1px solid #1f2937;">
+      <div id="{cid}" style="height:170px;width:100%;"></div>
       <script src="https://s3.tradingview.com/tv.js"></script>
       <script>
         new TradingView.widget({{
@@ -1267,10 +1273,10 @@ def render_tv_chart(symbol, exec_tf):
       </script>
     </div>
     """
-    components.html(html_code, height=168)
+    components.html(html_code, height=174)
 
 def render_pct_move_panel(df):
-    """Same Color Per-Candle % Move (Above Zero) — Blue bars + Yellow Avg Line + Signed % labels."""
+    """Same Color Per-Candle % Move (Above Zero) — Blue bars + Yellow Avg Line + spaced Signed % labels."""
     cdf = df.tail(34).copy()
     if len(cdf) < 3:
         return
@@ -1319,13 +1325,18 @@ def render_pct_move_panel(df):
         )
     )
 
+    # Space out peak labels by at least 4 bars so badges never overlap
     vals = abs_pct.values
-    peak_idxs = set()
-    for i in range(1, len(vals) - 1):
-        if vals[i] >= vals[i - 1] and vals[i] >= vals[i + 1] and vals[i] > 0:
-            peak_idxs.add(i)
-    top_peaks = sorted(peak_idxs, key=lambda idx: vals[idx], reverse=True)[:3]
-    mark_idxs = sorted(set(top_peaks + [len(vals) - 1]))
+    candidates = sorted(range(1, len(vals) - 1), key=lambda idx: vals[idx], reverse=True)
+    chosen = []
+    for idx in candidates:
+        if vals[idx] <= 0:
+            break
+        if all(abs(idx - c) >= 4 for c in chosen) and abs(idx - (len(vals) - 1)) >= 4:
+            chosen.append(idx)
+        if len(chosen) >= 2:
+            break
+    mark_idxs = sorted(chosen + [len(vals) - 1])
 
     for idx in mark_idxs:
         s_val = float(signed_pct.iloc[idx])
@@ -1335,18 +1346,18 @@ def render_pct_move_panel(df):
             y=a_val,
             text=f"{s_val:+.2f}%",
             showarrow=False,
-            yshift=8,
+            yshift=9,
             font=dict(color="#e2e8f0", size=8, family="Inter"),
             bgcolor="rgba(15, 23, 42, 0.90)",
             bordercolor="#334155",
             borderwidth=1,
-            borderpad=1,
+            borderpad=2,
         )
 
-    y_max = max(float(abs_pct.max()) * 1.45, 0.15)
+    y_max = max(float(abs_pct.max()) * 1.48, 0.15)
     fig.update_layout(
-        height=85,
-        margin=dict(l=2, r=2, t=4, b=2),
+        height=95,
+        margin=dict(l=2, r=2, t=6, b=4),
         paper_bgcolor="#0d1321",
         plot_bgcolor="#0d1321",
         showlegend=False,
@@ -1383,12 +1394,12 @@ def render_candle_tape(df):
         bg = "rgba(0,208,156,0.12)" if pc >= 0 else "rgba(235,91,60,0.12)"
         bdr = "rgba(0,208,156,0.5)" if is_last and pc >= 0 else ("rgba(235,91,60,0.5)" if is_last else "#1f2937")
         cells.append(
-            f'<div style="background:{bg};border:1px solid {bdr};border-radius:6px;padding:2px 2px;text-align:center;">'
-            f'<div style="font-size:8px;color:#94a3b8;font-weight:700;">{t_lbl}</div>'
-            f'<div style="font-size:10px;color:{clr};font-weight:800;">{pc:+.2f}%</div></div>'
+            f'<div style="background:{bg};border:1px solid {bdr};border-radius:7px;padding:4px 2px;text-align:center;line-height:1.25;">'
+            f'<div style="font-size:8.5px;color:#94a3b8;font-weight:700;">{t_lbl}</div>'
+            f'<div style="font-size:10px;color:{clr};font-weight:800;margin-top:1px;">{pc:+.2f}%</div></div>'
         )
     st.markdown(
-        f'<div style="display:grid;grid-template-columns:repeat({tail_n},1fr);gap:3px;margin-top:1px;margin-bottom:2px;">'
+        f'<div style="display:grid;grid-template-columns:repeat({tail_n},1fr);gap:4px;margin:4px 0 6px 0;">'
         + "".join(cells)
         + "</div>",
         unsafe_allow_html=True,
@@ -1535,7 +1546,7 @@ def render_terminal():
     if not symbol:
         st.stop()
 
-    # Compact Row 2: TF | Auto | Setup Tag | Refresh (all 4 in 1 slim line)
+    # Compact Row 2: TF | Auto | Setup Tag | Refresh
     r2a, r2b, r2c, r2d = st.columns([0.9, 1.1, 1.9, 0.55])
     with r2a:
         st.markdown('<span class="row-4t"></span>', unsafe_allow_html=True)
@@ -1549,7 +1560,7 @@ def render_terminal():
             st.cache_data.clear()
             safe_rerun_app()
 
-    # Compact Horizontal Swipeable Verified News (5 cards, auto 1m + manual refresh)
+    # Compact Horizontal Swipeable Verified News
     render_verified_news(folder, pick, symbol)
 
     # Non-India ke liye Live TradingView Chart
