@@ -306,7 +306,7 @@ html, body, .stApp {{
 }}
 .block-container {{
   padding: 0.25rem 0.45rem 4.6rem !important;
-  max-width: 780px !important;
+  max-width: 100% !important;
 }}
 header[data-testid="stHeader"],
 footer,
@@ -327,7 +327,7 @@ div[data-testid="stSelectbox"] label {{
   display: none !important;
 }}
 
-/* Ultra-slim top select boxes */
+/* Mobile-first ultra-slim controls */
 div[data-testid="stSelectbox"] div[data-baseweb="select"] {{
   min-height: 24px !important;
 }}
@@ -392,7 +392,7 @@ div[data-testid="element-container"]:has(.btn-exit) {{
   display: none !important;
 }}
 
-/* Force true horizontal rows on mobile */
+/* Force true horizontal rows on mobile & desktop */
 div[data-testid="stHorizontalBlock"]:has(.row-2),
 div[data-testid="stHorizontalBlock"]:has(.row-3oi),
 div[data-testid="stHorizontalBlock"]:has(.row-4t),
@@ -402,7 +402,7 @@ div[data-testid="stHorizontalBlock"]:has(.row-nhdr) {{
   flex-direction: row !important;
   flex-wrap: nowrap !important;
   align-items: center !important;
-  gap: 4px !important;
+  gap: 5px !important;
   margin: 0 !important;
 }}
 div[data-testid="stHorizontalBlock"]:has(.row-3e) {{
@@ -410,7 +410,7 @@ div[data-testid="stHorizontalBlock"]:has(.row-3e) {{
   flex-direction: row !important;
   flex-wrap: nowrap !important;
   align-items: center !important;
-  gap: 4px !important;
+  gap: 5px !important;
   margin-top: 4px !important;
   margin-bottom: 4px !important;
 }}
@@ -465,10 +465,10 @@ div[data-testid="stHorizontalBlock"]:has(.row-3e) > div:nth-child(1) {{ flex: 0 
 div[data-testid="stHorizontalBlock"]:has(.row-3e) > div:nth-child(2) {{ flex: 0 0 40% !important; }}
 div[data-testid="stHorizontalBlock"]:has(.row-3e) > div:nth-child(3) {{ flex: 1 1 0 !important; }}
 
-div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(1) {{ flex: 0 0 84% !important; }}
+div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(1) {{ flex: 0 0 86% !important; }}
 div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(2) {{ flex: 1 1 0 !important; }}
 
-/* Horizontal Swipeable Verified News Cards */
+/* Verified News Cards */
 .vnews-hdr {{
   font-size: 10px;
   font-weight: 800;
@@ -681,7 +681,7 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   color: #ff947d !important;
 }}
 
-/* Top Bar & Cards */
+/* Top Bar & Responsive Grids */
 .bar {{
   display: flex;
   justify-content: space-between;
@@ -763,6 +763,7 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   align-items: center;
 }}
 .g2 {{ display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 3px; margin-bottom: 4px; }}
+.g2-4 {{ display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 3px; margin-bottom: 4px; }}
 .g3 {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 3px; }}
 .g5 {{ display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 3px; }}
 .cd {{
@@ -895,6 +896,90 @@ div[data-testid="stExpander"] summary {{
   font-size: 12px !important;
   font-weight: 700 !important;
   color: #e2e8f0 !important;
+}}
+
+/* ================= LAPTOP BREAKPOINT (768px - 1279px) ================= */
+@media (min-width: 768px) {{
+  .block-container {{
+    max-width: 1120px !important;
+    padding: 0.6rem 1.2rem 5.2rem !important;
+  }}
+  div[data-testid="stVerticalBlock"] {{
+    gap: 0.42rem !important;
+  }}
+  div[data-baseweb="select"] > div {{
+    min-height: 30px !important;
+    max-height: 30px !important;
+    height: 30px !important;
+    font-size: 12px !important;
+    padding: 0 8px !important;
+    line-height: 28px !important;
+  }}
+  div[data-baseweb="select"] > div > div {{
+    min-height: 28px !important;
+    line-height: 28px !important;
+  }}
+  div[data-testid="stHorizontalBlock"]:has(.row-4t) div.stButton > button,
+  div[data-testid="stHorizontalBlock"]:has(.row-3oi) div.stButton > button,
+  div[data-testid="stHorizontalBlock"]:has(.row-nhdr) div.stButton > button {{
+    min-height: 30px !important;
+    height: 30px !important;
+    font-size: 12px !important;
+  }}
+  .g2-4 {{
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 8px !important;
+  }}
+  .g2 {{ gap: 8px !important; }}
+  .g3 {{ gap: 8px !important; }}
+  .g5 {{ gap: 6px !important; }}
+  .cd {{ padding: 9px 12px !important; border-radius: 12px !important; }}
+  .lb {{ font-size: 10.5px !important; }}
+  .vl {{ font-size: 19px !important; }}
+  .vl-sm {{ font-size: 14.5px !important; }}
+  .sb {{ font-size: 11px !important; }}
+  .bar {{ font-size: 12px !important; padding: 7px 12px !important; }}
+  .lv {{ font-size: 11.5px !important; padding: 6px 4px !important; }}
+  .oi-tbl {{ font-size: 11.5px !important; }}
+  .oi-tbl th, .oi-tbl td {{ padding: 7px 6px !important; }}
+  .oi-alert {{ font-size: 12px !important; padding: 8px 12px !important; }}
+  .vnews-card {{
+    flex: 0 0 32% !important;
+    max-width: none !important;
+    padding: 8px 10px !important;
+  }}
+  .vnews-title {{ font-size: 12px !important; }}
+  .vnews-desc {{ font-size: 10.5px !important; }}
+  /* Floating centered dock on Laptop & Desktop */
+  div[data-testid="stHorizontalBlock"]:has(.nav-pin) {{
+    max-width: 480px !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    bottom: 10px !important;
+    border-radius: 14px !important;
+    border: 1px solid #26334d !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55) !important;
+    padding: 6px 8px !important;
+  }}
+}}
+
+/* ================= DESKTOP BREAKPOINT (1280px+) ================= */
+@media (min-width: 1280px) {{
+  .block-container {{
+    max-width: 1460px !important;
+    padding: 0.75rem 1.8rem 5.4rem !important;
+  }}
+  .vnews-card {{
+    flex: 1 1 0 !important;
+    min-width: 220px !important;
+  }}
+  .vl {{ font-size: 21px !important; }}
+  .vl-sm {{ font-size: 15.5px !important; }}
+  .oi-tbl {{ font-size: 12px !important; }}
+  div[data-testid="stHorizontalBlock"]:has(.nav-pin) {{
+    max-width: 540px !important;
+  }}
 }}
 </style>""", unsafe_allow_html=True)
 
@@ -1244,7 +1329,7 @@ def _verified_news_body(folder, pick, symbol):
         now_t = datetime.now(IST).strftime("%H:%M:%S")
         st.markdown(
             f'<span class="row-nhdr"></span>'
-            f'<div class="vnews-hdr">✓ Verified News ({html.escape(pick)}) · Swipe 5 · Auto 1m · {now_t}</div>',
+            f'<div class="vnews-hdr">✓ Verified News ({html.escape(pick)}) · Auto 1m · {now_t}</div>',
             unsafe_allow_html=True,
         )
     with nh2:
@@ -1283,7 +1368,7 @@ def render_verified_news(folder, pick, symbol):
         _verified_news_body(folder, pick, symbol)
 
 def render_live_chart(df, p, symbol, pp=None):
-    cdf = df.tail(38).copy()
+    cdf = df.tail(45).copy()
     if cdf.empty:
         return
     is_intra = len(cdf) > 1 and (cdf.index[-1] - cdf.index[0]).days < 5
@@ -1332,12 +1417,12 @@ def render_live_chart(df, p, symbol, pp=None):
         borderpad=2,
     )
     fig.update_layout(
-        height=155,
+        height=175,
         margin=dict(l=2, r=2, t=4, b=4),
         paper_bgcolor="#111827",
         plot_bgcolor="#111827",
-        font=dict(color="#94a3b8", size=9),
-        xaxis=dict(rangeslider=dict(visible=False), showgrid=False, nticks=5),
+        font=dict(color="#94a3b8", size=9.5),
+        xaxis=dict(rangeslider=dict(visible=False), showgrid=False, nticks=6),
         yaxis=dict(side="right", showgrid=True, gridcolor="#1f2937"),
         showlegend=False,
     )
@@ -1358,8 +1443,8 @@ def render_tv_chart(symbol, exec_tf):
     cid = "tv_" + re.sub(r"[^a-zA-Z0-9]", "_", f"{tv_sym}_{itv}")
 
     html_code = f"""
-    <div class="tradingview-widget-container" style="height:170px;width:100%;border-radius:9px;overflow:hidden;border:1px solid #1f2937;">
-      <div id="{cid}" style="height:170px;width:100%;"></div>
+    <div class="tradingview-widget-container" style="height:195px;width:100%;border-radius:9px;overflow:hidden;border:1px solid #1f2937;">
+      <div id="{cid}" style="height:195px;width:100%;"></div>
       <script src="https://s3.tradingview.com/tv.js"></script>
       <script>
         new TradingView.widget({{
@@ -1380,10 +1465,10 @@ def render_tv_chart(symbol, exec_tf):
       </script>
     </div>
     """
-    components.html(html_code, height=174)
+    components.html(html_code, height=199)
 
 def render_pct_move_panel(df):
-    cdf = df.tail(34).copy()
+    cdf = df.tail(40).copy()
     if len(cdf) < 3:
         return
     is_intra = (cdf.index[-1] - cdf.index[0]).days < 5
@@ -1461,20 +1546,20 @@ def render_pct_move_panel(df):
 
     y_max = max(float(abs_pct.max()) * 1.48, 0.15)
     fig.update_layout(
-        height=95,
+        height=100,
         margin=dict(l=2, r=2, t=6, b=4),
         paper_bgcolor="#0d1321",
         plot_bgcolor="#0d1321",
         showlegend=False,
         bargap=0.18,
-        xaxis=dict(showgrid=False, nticks=6, tickfont=dict(color="#64748b", size=8)),
+        xaxis=dict(showgrid=False, nticks=6, tickfont=dict(color="#64748b", size=8.5)),
         yaxis=dict(
             side="right",
             showgrid=True,
             gridcolor="#1a2234",
             ticksuffix="%",
             tickformat=".2f",
-            tickfont=dict(color="#64748b", size=8),
+            tickfont=dict(color="#64748b", size=8.5),
             range=[0, y_max],
         ),
     )
@@ -1589,11 +1674,11 @@ def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
     st.markdown(f'<div class="bar"><span>{dot}{badge_h} · {exec_tf} · {now_s}{mkt_badge}</span>{tv_lnk}</div>', unsafe_allow_html=True)
 
     chg_clr = "#00d09c" if cur["chg"] >= 0 else "#ff7b5f"
+    # Responsive g2-4: 2x2 on Phone, 4-in-1 row on Laptop & Desktop
     st.markdown(
-        f'<div class="g2">'
+        f'<div class="g2-4">'
         f'<div class="cd"><div class="lb">Spot ({exec_tf})</div><div class="vl">{fp(p, symbol)}</div><div class="sb"><span style="color:{chg_clr};font-weight:700">{cur["chg"]:+.2f}%</span> · H:{fp(cur["dh"], symbol)} L:{fp(cur["dl"], symbol)}</div></div>'
-        f'<div class="cd"><div class="lb">Setup · {near_note}</div><div class="vl-sm"><span class="{zone_cls}">{zone_txt}</span></div><div class="sb">{cur["candle"]}</div></div></div>'
-        f'<div class="g2">'
+        f'<div class="cd"><div class="lb">Setup · {near_note}</div><div class="vl-sm"><span class="{zone_cls}">{zone_txt}</span></div><div class="sb">{cur["candle"]}</div></div>'
         f'<div class="cd"><div class="lb">CE Target (1:1.5 / 1:2)</div><div class="vl-sm" style="color:#00d09c">{fp(ce_t1, symbol)} / {fp(ce_t2, symbol)}</div><div class="sb">Strike: {ce_strike}</div></div>'
         f'<div class="cd"><div class="lb">PE Target (1:1.5 / 1:2)</div><div class="vl-sm" style="color:#ff7b5f">{fp(pe_t1, symbol)} / {fp(pe_t2, symbol)}</div><div class="sb">Strike: {pe_strike}</div></div></div>',
         unsafe_allow_html=True,
@@ -1702,7 +1787,6 @@ def render_oi_live(idx_name, ikey, step, yf_s, exp_val):
     res_clr = "#ff7b5f" if res_chg >= 0 else "#facc15"
     sup_clr = "#00d09c" if sup_chg >= 0 else "#facc15"
 
-    # Clear 1-line S&R Verdict Banner
     if res_chg < 0 and sup_chg > 0:
         verdict = f"🚀 Resistance {cw_r['Strike']:.0f} KAMZOR ho raha hai & Support {pw_r['Strike']:.0f} MAJBOOT hai → Upside Breakout bias"
         v_bdr = "#00d09c"
@@ -1717,16 +1801,16 @@ def render_oi_live(idx_name, ikey, step, yf_s, exp_val):
         v_bdr = "#38bdf8"
 
     now_s = datetime.now(IST).strftime("%H:%M:%S IST")
+    # Responsive g2-4: 2x2 on Phone, 4-in-1 row on Laptop & Desktop
     st.markdown(
         f'<div class="bar"><span><span class="pulse"></span>{asset_badge_html(idx_name, "India")} · {exp_lbl} · Spot <b>{spot:.2f}</b> · {now_s}</span>'
         f'<span style="color:{pcr_clr};font-weight:800">PCR {pcr:.2f} ({pcr_lbl})</span></div>'
         f'<div class="oi-alert" style="border-left-color:{v_bdr}">{verdict}</div>'
-        f'<div class="g2">'
+        f'<div class="g2-4">'
         f'<div class="cd"><div class="lb">Resistance (Call Wall)</div><div class="vl" style="color:#ff7b5f">{cw_r["Strike"]:.0f}</div>'
         f'<div class="sb">OI {fmt_lakh(cw_r["CE OI"])} · Chg <b style="color:{res_clr}">{fmt_lakh(res_chg, True)}</b><br><span style="color:{res_clr};font-weight:700">{res_state}</span></div></div>'
         f'<div class="cd"><div class="lb">Support (Put Wall)</div><div class="vl" style="color:#00d09c">{pw_r["Strike"]:.0f}</div>'
-        f'<div class="sb">OI {fmt_lakh(pw_r["PE OI"])} · Chg <b style="color:{sup_clr}">{fmt_lakh(sup_chg, True)}</b><br><span style="color:{sup_clr};font-weight:700">{sup_state}</span></div></div></div>'
-        f'<div class="g2">'
+        f'<div class="sb">OI {fmt_lakh(pw_r["PE OI"])} · Chg <b style="color:{sup_clr}">{fmt_lakh(sup_chg, True)}</b><br><span style="color:{sup_clr};font-weight:700">{sup_state}</span></div></div>'
         f'<div class="cd"><div class="lb">Sabse Tez Resistance (+CE)</div><div class="vl-sm" style="color:#ff7b5f">{max_ce_add["Strike"]:.0f}</div>'
         f'<div class="sb">Fresh Call Writing: <b>{fmt_lakh(max_ce_add["CE Chg"], True)}</b></div></div>'
         f'<div class="cd"><div class="lb">Sabse Tez Support (+PE)</div><div class="vl-sm" style="color:#00d09c">{max_pe_add["Strike"]:.0f}</div>'
@@ -1734,7 +1818,6 @@ def render_oi_live(idx_name, ikey, step, yf_s, exp_val):
         unsafe_allow_html=True,
     )
 
-    # Compact S&R Strength Table around ATM (±5 strikes)
     near_df = df_oi[(df_oi["Strike"] >= atm - 5 * step) & (df_oi["Strike"] <= atm + 5 * step)].copy()
     if not near_df.empty:
         rows_h = []
@@ -1771,40 +1854,44 @@ def render_oi_live(idx_name, ikey, step, yf_s, exp_val):
     if sub.empty:
         sub = df_oi
 
-    f1 = go.Figure([
-        go.Bar(name="Call OI", x=sub["Strike"], y=sub["CE OI"] / 1e5, marker_color="#eb5b3c"),
-        go.Bar(name="Put OI", x=sub["Strike"], y=sub["PE OI"] / 1e5, marker_color="#00d09c"),
-    ])
-    f1.add_vline(x=spot, line_dash="dash", line_color="#f5b841")
-    f1.update_layout(
-        barmode="group",
-        title=dict(text="Total Open Interest (Lakhs)", font=dict(size=11)),
-        height=205,
-        margin=dict(l=4, r=4, t=26, b=4),
-        paper_bgcolor="#111827",
-        plot_bgcolor="#111827",
-        font=dict(color="#e2e8f0", size=9.5),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-    )
-    st.plotly_chart(f1, use_container_width=True, config={"displayModeBar": False})
+    # Side-by-side on Laptop/Desktop, stacked automatically on Phone
+    c_oi1, c_oi2 = st.columns(2)
+    with c_oi1:
+        f1 = go.Figure([
+            go.Bar(name="Call OI", x=sub["Strike"], y=sub["CE OI"] / 1e5, marker_color="#eb5b3c"),
+            go.Bar(name="Put OI", x=sub["Strike"], y=sub["PE OI"] / 1e5, marker_color="#00d09c"),
+        ])
+        f1.add_vline(x=spot, line_dash="dash", line_color="#f5b841")
+        f1.update_layout(
+            barmode="group",
+            title=dict(text="Total Open Interest (Lakhs)", font=dict(size=11)),
+            height=215,
+            margin=dict(l=4, r=4, t=28, b=4),
+            paper_bgcolor="#111827",
+            plot_bgcolor="#111827",
+            font=dict(color="#e2e8f0", size=9.5),
+            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        )
+        st.plotly_chart(f1, use_container_width=True, config={"displayModeBar": False})
 
-    f2 = go.Figure([
-        go.Bar(name="Call Chg", x=sub["Strike"], y=sub["CE Chg"] / 1e5, marker_color="#ff7b5f"),
-        go.Bar(name="Put Chg", x=sub["Strike"], y=sub["PE Chg"] / 1e5, marker_color="#34d399"),
-    ])
-    f2.add_vline(x=spot, line_dash="dash", line_color="#f5b841")
-    f2.add_hline(y=0, line_color="#475569", line_width=1)
-    f2.update_layout(
-        barmode="group",
-        title=dict(text="Live OI Change / Δ OI (Lakhs) — + Writing | - Unwinding", font=dict(size=11)),
-        height=195,
-        margin=dict(l=4, r=4, t=26, b=4),
-        paper_bgcolor="#111827",
-        plot_bgcolor="#111827",
-        font=dict(color="#e2e8f0", size=9.5),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-    )
-    st.plotly_chart(f2, use_container_width=True, config={"displayModeBar": False})
+    with c_oi2:
+        f2 = go.Figure([
+            go.Bar(name="Call Chg", x=sub["Strike"], y=sub["CE Chg"] / 1e5, marker_color="#ff7b5f"),
+            go.Bar(name="Put Chg", x=sub["Strike"], y=sub["PE Chg"] / 1e5, marker_color="#34d399"),
+        ])
+        f2.add_vline(x=spot, line_dash="dash", line_color="#f5b841")
+        f2.add_hline(y=0, line_color="#475569", line_width=1)
+        f2.update_layout(
+            barmode="group",
+            title=dict(text="Live OI Change / Δ OI (Lakhs)", font=dict(size=11)),
+            height=215,
+            margin=dict(l=4, r=4, t=28, b=4),
+            paper_bgcolor="#111827",
+            plot_bgcolor="#111827",
+            font=dict(color="#e2e8f0", size=9.5),
+            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        )
+        st.plotly_chart(f2, use_container_width=True, config={"displayModeBar": False})
 
 def render_oi():
     if not UP_TOK:
@@ -1869,11 +1956,11 @@ def render_journal_live():
     wins = sum(1 for t in closed_t if float(t.get("net_pnl", t.get("pnl", 0))) > 0)
     win_rate = (wins / len(closed_t) * 100) if closed_t else 0.0
 
+    # Responsive g2-4: 2x2 on Phone, 4-in-1 row on Laptop & Desktop
     st.markdown(
-        f'<div class="g2">'
+        f'<div class="g2-4">'
         f'<div class="cd"><div class="lb">Total Net P&L (After 20% Tax)</div><div class="vl" style="color:{"#00d09c" if total_net >= 0 else "#ff7b5f"}">{fmt_rs(total_net)}</div><div class="sb">Closed: {fmt_rs(closed_net_sum)}</div></div>'
-        f'<div class="cd"><div class="lb">Live Floating P&L</div><div class="vl" style="color:{"#00d09c" if live_net_sum >= 0 else "#ff7b5f"}">{fmt_rs(live_net_sum)}</div><div class="sb">Open Trades: {len(open_t)}</div></div></div>'
-        f'<div class="g2">'
+        f'<div class="cd"><div class="lb">Live Floating P&L</div><div class="vl" style="color:{"#00d09c" if live_net_sum >= 0 else "#ff7b5f"}">{fmt_rs(live_net_sum)}</div><div class="sb">Open Trades: {len(open_t)}</div></div>'
         f'<div class="cd"><div class="lb">Total Trades</div><div class="vl">{len(all_t)}</div><div class="sb">Exited: {len(closed_t)} · Win: {win_rate:.0f}%</div></div>'
         f'<div class="cd"><div class="lb">20% Tax Deducted</div><div class="vl" style="color:#f5b841">{fmt_rs(total_tax, signed=False)}</div><div class="sb">Target Ref: 1:1.5 – 1:2</div></div></div>',
         unsafe_allow_html=True,
@@ -1980,7 +2067,7 @@ elif pg == "OI Chart":
 else:
     render_journal()
 
-# Fixed horizontal 3-tab bottom navigation bar
+# Fixed horizontal 3-tab bottom navigation bar (Floating centered dock on Laptop/Desktop)
 n1, n2, n3 = st.columns(3)
 with n1:
     st.markdown('<span class="nav-pin"></span>', unsafe_allow_html=True)
