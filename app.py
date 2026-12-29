@@ -80,11 +80,11 @@ TV_MAP = {
     "ADA-USD": "BINANCE:ADAUSDT",
 }
 UP_IDX = {
-    "NIFTY 50": ("NSE_INDEX|Nifty 50", "current_week", 50, "^NSEI"),
-    "BANKNIFTY": ("NSE_INDEX|Nifty Bank", "current_month", 100, "^NSEBANK"),
-    "FINNIFTY": ("NSE_INDEX|Nifty Fin Service", "current_month", 50, "NIFTY_FIN_SERVICE.NS"),
-    "MIDCPNIFTY": ("NSE_INDEX|NIFTY MID SELECT", "current_month", 25, "NIFTY_MID_SELECT.NS"),
-    "SENSEX": ("BSE_INDEX|SENSEX", "current_week", 100, "^BSESN"),
+    "NIFTY 50": ("NSE_INDEX|Nifty 50", 50, "^NSEI"),
+    "BANKNIFTY": ("NSE_INDEX|Nifty Bank", 100, "^NSEBANK"),
+    "FINNIFTY": ("NSE_INDEX|Nifty Fin Service", 50, "NIFTY_FIN_SERVICE.NS"),
+    "MIDCPNIFTY": ("NSE_INDEX|NIFTY MID SELECT", 25, "NIFTY_MID_SELECT.NS"),
+    "SENSEX": ("BSE_INDEX|SENSEX", 100, "^BSESN"),
 }
 FOLDERS = {
     "India": {
@@ -365,8 +365,9 @@ div[data-testid="stTextInput"] input {{
   padding: 0 6px !important;
 }}
 
-/* Hide CSS marker elements completely (only standalone markers) */
+/* Hide CSS marker elements completely */
 div[data-testid="stElementContainer"]:has(.row-2),
+div[data-testid="stElementContainer"]:has(.row-3oi),
 div[data-testid="stElementContainer"]:has(.row-4t),
 div[data-testid="stElementContainer"]:has(.row-3e),
 div[data-testid="stElementContainer"]:has(.row-hdr),
@@ -375,6 +376,7 @@ div[data-testid="stElementContainer"]:has(.btn-ce),
 div[data-testid="stElementContainer"]:has(.btn-pe),
 div[data-testid="stElementContainer"]:has(.btn-exit),
 div[data-testid="element-container"]:has(.row-2),
+div[data-testid="element-container"]:has(.row-3oi),
 div[data-testid="element-container"]:has(.row-4t),
 div[data-testid="element-container"]:has(.row-3e),
 div[data-testid="element-container"]:has(.row-hdr),
@@ -392,6 +394,7 @@ div[data-testid="element-container"]:has(.btn-exit) {{
 
 /* Force true horizontal rows on mobile */
 div[data-testid="stHorizontalBlock"]:has(.row-2),
+div[data-testid="stHorizontalBlock"]:has(.row-3oi),
 div[data-testid="stHorizontalBlock"]:has(.row-4t),
 div[data-testid="stHorizontalBlock"]:has(.row-hdr),
 div[data-testid="stHorizontalBlock"]:has(.row-nhdr) {{
@@ -418,6 +421,8 @@ div[data-testid="stHorizontalBlock"]:has(.row-2) > div[data-testid="column"] {{
   width: auto !important;
   padding: 0 !important;
 }}
+div[data-testid="stHorizontalBlock"]:has(.row-3oi) > div[data-testid="stColumn"],
+div[data-testid="stHorizontalBlock"]:has(.row-3oi) > div[data-testid="column"],
 div[data-testid="stHorizontalBlock"]:has(.row-4t) > div[data-testid="stColumn"],
 div[data-testid="stHorizontalBlock"]:has(.row-4t) > div[data-testid="column"],
 div[data-testid="stHorizontalBlock"]:has(.row-3e) > div[data-testid="stColumn"],
@@ -430,7 +435,17 @@ div[data-testid="stHorizontalBlock"]:has(.row-nhdr) > div[data-testid="column"] 
   width: auto !important;
   padding: 0 !important;
 }}
-/* 4-item compact row 2: TF | Auto | Setup | Refresh */
+div[data-testid="stHorizontalBlock"]:has(.row-3oi) > div:nth-child(1) {{ flex: 0 0 43% !important; }}
+div[data-testid="stHorizontalBlock"]:has(.row-3oi) > div:nth-child(2) {{ flex: 0 0 43% !important; }}
+div[data-testid="stHorizontalBlock"]:has(.row-3oi) > div:nth-child(3) {{ flex: 1 1 0 !important; }}
+div[data-testid="stHorizontalBlock"]:has(.row-3oi) div.stButton > button {{
+  min-height: 24px !important;
+  height: 24px !important;
+  padding: 0 4px !important;
+  font-size: 11px !important;
+  border-radius: 7px !important;
+}}
+
 div[data-testid="stHorizontalBlock"]:has(.row-4t) > div:nth-child(1) {{ flex: 0 0 18% !important; }}
 div[data-testid="stHorizontalBlock"]:has(.row-4t) > div:nth-child(2) {{ flex: 0 0 24% !important; }}
 div[data-testid="stHorizontalBlock"]:has(.row-4t) > div:nth-child(3) {{ flex: 0 0 44% !important; }}
@@ -537,6 +552,53 @@ div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(2) {{ flex: 1
   -webkit-box-orient: vertical;
   overflow: hidden;
 }}
+
+/* OI S&R Status Banner & Compact Table */
+.oi-alert {{
+  background: #111827;
+  border: 1px solid #26334d;
+  border-left: 3px solid #f5b841;
+  border-radius: 9px;
+  padding: 6px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #f8fafc;
+  line-height: 1.3;
+  margin: 3px 0;
+}}
+.oi-tbl {{
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10px;
+  background: #111827;
+  border: 1px solid #1f2937;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-top: 3px;
+}}
+.oi-tbl th {{
+  background: #182235;
+  color: #94a3b8;
+  font-weight: 800;
+  padding: 5px 4px;
+  text-align: center;
+  border-bottom: 1px solid #26334d;
+}}
+.oi-tbl td {{
+  padding: 5px 4px;
+  text-align: center;
+  border-bottom: 1px solid #1a2234;
+  color: #e2e8f0;
+  font-weight: 600;
+}}
+.oi-atm {{
+  background: rgba(245, 184, 65, 0.14) !important;
+}}
+.pill-str-r {{ background: rgba(235, 91, 60, 0.2); color: #ff7b5f; padding: 1px 5px; border-radius: 5px; font-weight: 800; font-size: 9px; }}
+.pill-wk-r {{ background: rgba(245, 184, 65, 0.18); color: #facc15; padding: 1px 5px; border-radius: 5px; font-weight: 800; font-size: 9px; }}
+.pill-str-s {{ background: rgba(0, 208, 156, 0.2); color: #00d09c; padding: 1px 5px; border-radius: 5px; font-weight: 800; font-size: 9px; }}
+.pill-wk-s {{ background: rgba(245, 184, 65, 0.18); color: #facc15; padding: 1px 5px; border-radius: 5px; font-weight: 800; font-size: 9px; }}
+.pill-neu {{ background: #1e293b; color: #94a3b8; padding: 1px 5px; border-radius: 5px; font-weight: 700; font-size: 9px; }}
 
 /* Fixed native-style bottom navigation bar */
 div[data-testid="stHorizontalBlock"]:has(.nav-pin) {{
@@ -865,6 +927,12 @@ def fmt_rs(v, signed=True):
         return f"₹{val:+,.2f}" if val != 0 else "₹0.00"
     return f"₹{abs(val):,.2f}"
 
+def fmt_lakh(v, signed=False):
+    val = float(v) / 1e5
+    if signed:
+        return f"{val:+.2f}L"
+    return f"{val:.2f}L"
+
 def is_india_market_open():
     now = datetime.now(IST)
     if now.weekday() >= 5:
@@ -979,23 +1047,62 @@ def fetch_verified_news(folder, pick, symbol):
 
     return items[:5]
 
+@st.cache_data(ttl=300)
+def fetch_expiries(ikey):
+    if not UP_TOK:
+        return [], "Token missing"
+    hdr = {"Accept": "application/json", "Authorization": f"Bearer {UP_TOK}"}
+    try:
+        r = requests.get(
+            "https://api.upstox.com/v2/option/contract",
+            params={"instrument_key": ikey},
+            headers=hdr,
+            timeout=12,
+        )
+        if r.status_code != 200:
+            return [], f"Upstox Error {r.status_code}"
+        raw = r.json().get("data") or []
+        today_s = datetime.now(IST).strftime("%Y-%m-%d")
+        exps = sorted({str(x.get("expiry") or "")[:10] for x in raw if x.get("expiry")})
+        upcoming = [e for e in exps if e >= today_s]
+        return (upcoming if upcoming else exps)[:8], ""
+    except Exception as e:
+        return [], f"Expiry fetch error: {e}"
+
 @st.cache_data(ttl=10)
 def fetch_oi(ikey, exp_date):
     if not UP_TOK:
         return pd.DataFrame(), 0.0, "", "Token missing"
     hdr = {"Accept": "application/json", "Authorization": f"Bearer {UP_TOK}"}
     try:
-        r = requests.get("https://api.upstox.com/v2/option/chain", params={"instrument_key": ikey, "expiry_date": exp_date}, headers=hdr, timeout=12)
+        r = requests.get(
+            "https://api.upstox.com/v2/option/chain",
+            params={"instrument_key": ikey, "expiry_date": exp_date},
+            headers=hdr,
+            timeout=12,
+        )
         if r.status_code != 200:
             return pd.DataFrame(), 0.0, "", f"Upstox Error {r.status_code}"
         raw = r.json().get("data") or []
         if not raw:
-            return pd.DataFrame(), 0.0, "", "Option chain khaali hai."
-        spot, exp_lbl, recs = float(raw[0].get("underlying_spot_price") or 0), str(raw[0].get("expiry") or exp_date), []
+            return pd.DataFrame(), 0.0, "", f"Expiry {exp_date} ka option chain khaali hai."
+        spot = float(raw[0].get("underlying_spot_price") or 0)
+        exp_lbl = str(raw[0].get("expiry") or exp_date)
+        recs = []
         for x in raw:
-            cm, pm = (x.get("call_options") or {}).get("market_data") or {}, (x.get("put_options") or {}).get("market_data") or {}
-            co, cp, po, pp = float(cm.get("oi") or 0), float(cm.get("prev_oi") or 0), float(pm.get("oi") or 0), float(pm.get("prev_oi") or 0)
-            recs.append({"Strike": float(x["strike_price"]), "CE OI": co, "CE Chg": co - cp, "PE Chg": po - pp, "PE OI": po})
+            cm = (x.get("call_options") or {}).get("market_data") or {}
+            pm = (x.get("put_options") or {}).get("market_data") or {}
+            co = float(cm.get("oi") or 0)
+            cp = float(cm.get("prev_oi") or 0)
+            po = float(pm.get("oi") or 0)
+            pp = float(pm.get("prev_oi") or 0)
+            recs.append({
+                "Strike": float(x["strike_price"]),
+                "CE OI": co,
+                "CE Chg": co - cp,
+                "PE Chg": po - pp,
+                "PE OI": po,
+            })
         return pd.DataFrame(recs).sort_values("Strike").reset_index(drop=True), spot, exp_lbl, ""
     except Exception as e:
         return pd.DataFrame(), 0.0, "", f"Connection Error: {e}"
@@ -1276,7 +1383,6 @@ def render_tv_chart(symbol, exec_tf):
     components.html(html_code, height=174)
 
 def render_pct_move_panel(df):
-    """Same Color Per-Candle % Move (Above Zero) — Blue bars + Yellow Avg Line + spaced Signed % labels."""
     cdf = df.tail(34).copy()
     if len(cdf) < 3:
         return
@@ -1325,7 +1431,6 @@ def render_pct_move_panel(df):
         )
     )
 
-    # Space out peak labels by at least 4 bars so badges never overlap
     vals = abs_pct.values
     candidates = sorted(range(1, len(vals) - 1), key=lambda idx: vals[idx], reverse=True)
     chosen = []
@@ -1528,7 +1633,6 @@ def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
 
 def render_terminal():
     cat_keys = list(FOLDERS.keys())
-    # Compact Row 1: Folder | Asset
     r1a, r1b = st.columns(2)
     with r1a:
         st.markdown('<span class="row-2"></span>', unsafe_allow_html=True)
@@ -1546,7 +1650,6 @@ def render_terminal():
     if not symbol:
         st.stop()
 
-    # Compact Row 2: TF | Auto | Setup Tag | Refresh
     r2a, r2b, r2c, r2d = st.columns([0.9, 1.1, 1.9, 0.55])
     with r2a:
         st.markdown('<span class="row-4t"></span>', unsafe_allow_html=True)
@@ -1560,31 +1663,15 @@ def render_terminal():
             st.cache_data.clear()
             safe_rerun_app()
 
-    # Compact Horizontal Swipeable Verified News
     render_verified_news(folder, pick, symbol)
 
-    # Non-India ke liye Live TradingView Chart
     if folder != "India":
         render_tv_chart(symbol, exec_tf)
 
     ref_sec = {"⚡ 5s": 5, "⚡ 15s": 15, "⚡ 30s": 30, "⚡ 60s": 60, "Off": 0}[ref_opt]
     run_live_section(lambda: render_terminal_live(folder, pick, symbol, exec_tf, ref_sec), ref_sec)
 
-def render_oi():
-    if not UP_TOK:
-        st.warning("Live OI Chart ke liye `UPSTOX_ANALYTICS_TOKEN` Secrets mein add karein.")
-        return
-    oi_names = list(UP_IDX.keys())
-    oc1, oc2 = st.columns(2)
-    with oc1:
-        st.markdown('<span class="row-2"></span>', unsafe_allow_html=True)
-        idx_name = st.selectbox("OI Index", oi_names, index=0, key="oi_idx_sel", format_func=lambda a: f"{ASSET_BADGES[a][0]} · {a}" if a in ASSET_BADGES else a, label_visibility="collapsed")
-    ikey, def_exp, step, yf_s = UP_IDX[idx_name]
-    with oc2:
-        exp_opt = st.selectbox("Expiry", [def_exp, "current_month" if def_exp == "current_week" else "current_week", "Custom YYYY-MM-DD"], key="oi_exp_sel", label_visibility="collapsed")
-    exp_val = st.text_input("Expiry Date", value="", key="oi_exp_dt").strip() if exp_opt == "Custom YYYY-MM-DD" else exp_opt
-    if not exp_val:
-        st.stop()
+def render_oi_live(idx_name, ikey, step, yf_s, exp_val):
     df_oi, spot, exp_lbl, err = fetch_oi(ikey, exp_val)
     if err:
         st.error(err)
@@ -1593,28 +1680,168 @@ def render_oi():
         yd = fetch(yf_s, "2d", "5m")
         if not yd.empty:
             spot = float(yd["Close"].iloc[-1])
+
     atm = int(round(spot / step) * step) if spot > 0 else float(df_oi["Strike"].median())
-    up, dn = df_oi[df_oi["Strike"] >= atm], df_oi[df_oi["Strike"] <= atm]
+    up = df_oi[df_oi["Strike"] >= atm]
+    dn = df_oi[df_oi["Strike"] <= atm]
     cw_r = (up if not up.empty else df_oi).sort_values("CE OI", ascending=False).iloc[0]
     pw_r = (dn if not dn.empty else df_oi).sort_values("PE OI", ascending=False).iloc[0]
-    tot_ce, tot_pe = float(df_oi["CE OI"].sum()), float(df_oi["PE OI"].sum())
+    max_ce_add = df_oi.sort_values("CE Chg", ascending=False).iloc[0]
+    max_pe_add = df_oi.sort_values("PE Chg", ascending=False).iloc[0]
+
+    tot_ce = float(df_oi["CE OI"].sum())
+    tot_pe = float(df_oi["PE OI"].sum())
     pcr = tot_pe / tot_ce if tot_ce > 0 else 0.0
+    pcr_lbl = "BULLISH" if pcr >= 1.1 else ("BEARISH" if pcr <= 0.8 else "NEUTRAL")
+    pcr_clr = "#00d09c" if pcr >= 1.1 else ("#ff7b5f" if pcr <= 0.8 else "#facc15")
+
+    res_chg = float(cw_r["CE Chg"])
+    sup_chg = float(pw_r["PE Chg"])
+    res_state = "🔥 MAJBOOT (Writing)" if res_chg >= 0 else "⚠️ KAMZOR (Unwinding)"
+    sup_state = "🛡️ MAJBOOT (Writing)" if sup_chg >= 0 else "⚠️ KAMZOR (Unwinding)"
+    res_clr = "#ff7b5f" if res_chg >= 0 else "#facc15"
+    sup_clr = "#00d09c" if sup_chg >= 0 else "#facc15"
+
+    # Clear 1-line S&R Verdict Banner
+    if res_chg < 0 and sup_chg > 0:
+        verdict = f"🚀 Resistance {cw_r['Strike']:.0f} KAMZOR ho raha hai & Support {pw_r['Strike']:.0f} MAJBOOT hai → Upside Breakout bias"
+        v_bdr = "#00d09c"
+    elif sup_chg < 0 and res_chg > 0:
+        verdict = f"🔻 Support {pw_r['Strike']:.0f} KAMZOR ho raha hai & Resistance {cw_r['Strike']:.0f} MAJBOOT hai → Downside Breakdown bias"
+        v_bdr = "#ff7b5f"
+    elif res_chg > 0 and sup_chg > 0:
+        verdict = f"⚖️ Range-Bound: Support {pw_r['Strike']:.0f} aur Resistance {cw_r['Strike']:.0f} dono MAJBOOT ho rahe hain"
+        v_bdr = "#f5b841"
+    else:
+        verdict = f"⚡ Dono side unwinding chal rahi hai — Sharp move ke liye {pw_r['Strike']:.0f} / {cw_r['Strike']:.0f} watch karein"
+        v_bdr = "#38bdf8"
+
+    now_s = datetime.now(IST).strftime("%H:%M:%S IST")
     st.markdown(
-        f'<div class="bar"><span><span class="pulse"></span>{asset_badge_html(idx_name, "India")} · {exp_lbl} · Spot {spot:.2f}</span><span>PCR {pcr:.2f}</span></div>'
-        f'<div class="g2"><div class="cd"><div class="lb">Call Wall</div><div class="vl" style="color:#ff7b5f">{cw_r["Strike"]:.0f}</div><div class="sb">{cw_r["CE OI"] / 1e5:.2f}L OI</div></div>'
-        f'<div class="cd"><div class="lb">Put Wall</div><div class="vl" style="color:#00d09c">{pw_r["Strike"]:.0f}</div><div class="sb">{pw_r["PE OI"] / 1e5:.2f}L OI</div></div></div>',
+        f'<div class="bar"><span><span class="pulse"></span>{asset_badge_html(idx_name, "India")} · {exp_lbl} · Spot <b>{spot:.2f}</b> · {now_s}</span>'
+        f'<span style="color:{pcr_clr};font-weight:800">PCR {pcr:.2f} ({pcr_lbl})</span></div>'
+        f'<div class="oi-alert" style="border-left-color:{v_bdr}">{verdict}</div>'
+        f'<div class="g2">'
+        f'<div class="cd"><div class="lb">Resistance (Call Wall)</div><div class="vl" style="color:#ff7b5f">{cw_r["Strike"]:.0f}</div>'
+        f'<div class="sb">OI {fmt_lakh(cw_r["CE OI"])} · Chg <b style="color:{res_clr}">{fmt_lakh(res_chg, True)}</b><br><span style="color:{res_clr};font-weight:700">{res_state}</span></div></div>'
+        f'<div class="cd"><div class="lb">Support (Put Wall)</div><div class="vl" style="color:#00d09c">{pw_r["Strike"]:.0f}</div>'
+        f'<div class="sb">OI {fmt_lakh(pw_r["PE OI"])} · Chg <b style="color:{sup_clr}">{fmt_lakh(sup_chg, True)}</b><br><span style="color:{sup_clr};font-weight:700">{sup_state}</span></div></div></div>'
+        f'<div class="g2">'
+        f'<div class="cd"><div class="lb">Sabse Tez Resistance (+CE)</div><div class="vl-sm" style="color:#ff7b5f">{max_ce_add["Strike"]:.0f}</div>'
+        f'<div class="sb">Fresh Call Writing: <b>{fmt_lakh(max_ce_add["CE Chg"], True)}</b></div></div>'
+        f'<div class="cd"><div class="lb">Sabse Tez Support (+PE)</div><div class="vl-sm" style="color:#00d09c">{max_pe_add["Strike"]:.0f}</div>'
+        f'<div class="sb">Fresh Put Writing: <b>{fmt_lakh(max_pe_add["PE Chg"], True)}</b></div></div></div>',
         unsafe_allow_html=True,
     )
-    sub = df_oi[(df_oi["Strike"] >= atm - 10 * step) & (df_oi["Strike"] <= atm + 10 * step)]
+
+    # Compact S&R Strength Table around ATM (±5 strikes)
+    near_df = df_oi[(df_oi["Strike"] >= atm - 5 * step) & (df_oi["Strike"] <= atm + 5 * step)].copy()
+    if not near_df.empty:
+        rows_h = []
+        for _, r in near_df.iterrows():
+            stk = float(r["Strike"])
+            co, cc = float(r["CE OI"]), float(r["CE Chg"])
+            po, pc = float(r["PE OI"]), float(r["PE Chg"])
+            is_atm = abs(stk - atm) < 1e-6
+            if co > po * 1.25:
+                st_b = '<span class="pill-str-r">Strong Res</span>' if cc >= 0 else '<span class="pill-wk-r">Weak Res</span>'
+            elif po > co * 1.25:
+                st_b = '<span class="pill-str-s">Strong Sup</span>' if pc >= 0 else '<span class="pill-wk-s">Weak Sup</span>'
+            else:
+                st_b = '<span class="pill-neu">Battle Zone</span>'
+            cc_clr = "#ff7b5f" if cc >= 0 else "#facc15"
+            pc_clr = "#00d09c" if pc >= 0 else "#facc15"
+            tr_cls = ' class="oi-atm"' if is_atm else ""
+            atm_tag = " ★" if is_atm else ""
+            rows_h.append(
+                f'<tr{tr_cls}>'
+                f'<td><b>{stk:.0f}{atm_tag}</b></td>'
+                f'<td>{fmt_lakh(co)} <span style="color:{cc_clr}">({fmt_lakh(cc, True)})</span></td>'
+                f'<td>{fmt_lakh(po)} <span style="color:{pc_clr}">({fmt_lakh(pc, True)})</span></td>'
+                f'<td>{st_b}</td></tr>'
+            )
+        st.markdown(
+            '<div class="sec-h">Live S&R Strength (ATM ±5 Strikes)</div>'
+            '<table class="oi-tbl"><thead><tr><th>Strike</th><th>Call OI (Chg)</th><th>Put OI (Chg)</th><th>S&R Status</th></tr></thead>'
+            f'<tbody>{"".join(rows_h)}</tbody></table>',
+            unsafe_allow_html=True,
+        )
+
+    sub = df_oi[(df_oi["Strike"] >= atm - 8 * step) & (df_oi["Strike"] <= atm + 8 * step)]
     if sub.empty:
         sub = df_oi
+
     f1 = go.Figure([
         go.Bar(name="Call OI", x=sub["Strike"], y=sub["CE OI"] / 1e5, marker_color="#eb5b3c"),
         go.Bar(name="Put OI", x=sub["Strike"], y=sub["PE OI"] / 1e5, marker_color="#00d09c"),
     ])
     f1.add_vline(x=spot, line_dash="dash", line_color="#f5b841")
-    f1.update_layout(barmode="group", title="Open Interest (Lakhs)", height=250, margin=dict(l=8, r=8, t=32, b=8), paper_bgcolor="#111827", plot_bgcolor="#111827", font_color="#e2e8f0")
+    f1.update_layout(
+        barmode="group",
+        title=dict(text="Total Open Interest (Lakhs)", font=dict(size=11)),
+        height=205,
+        margin=dict(l=4, r=4, t=26, b=4),
+        paper_bgcolor="#111827",
+        plot_bgcolor="#111827",
+        font=dict(color="#e2e8f0", size=9.5),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+    )
     st.plotly_chart(f1, use_container_width=True, config={"displayModeBar": False})
+
+    f2 = go.Figure([
+        go.Bar(name="Call Chg", x=sub["Strike"], y=sub["CE Chg"] / 1e5, marker_color="#ff7b5f"),
+        go.Bar(name="Put Chg", x=sub["Strike"], y=sub["PE Chg"] / 1e5, marker_color="#34d399"),
+    ])
+    f2.add_vline(x=spot, line_dash="dash", line_color="#f5b841")
+    f2.add_hline(y=0, line_color="#475569", line_width=1)
+    f2.update_layout(
+        barmode="group",
+        title=dict(text="Live OI Change / Δ OI (Lakhs) — + Writing | - Unwinding", font=dict(size=11)),
+        height=195,
+        margin=dict(l=4, r=4, t=26, b=4),
+        paper_bgcolor="#111827",
+        plot_bgcolor="#111827",
+        font=dict(color="#e2e8f0", size=9.5),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+    )
+    st.plotly_chart(f2, use_container_width=True, config={"displayModeBar": False})
+
+def render_oi():
+    if not UP_TOK:
+        st.warning("Live OI Chart ke liye `UPSTOX_ANALYTICS_TOKEN` Secrets mein add karein.")
+        return
+
+    oi_names = list(UP_IDX.keys())
+    oc1, oc2, oc3 = st.columns([1.4, 1.4, 0.45])
+    with oc1:
+        st.markdown('<span class="row-3oi"></span>', unsafe_allow_html=True)
+        idx_name = st.selectbox(
+            "OI Index",
+            oi_names,
+            index=0,
+            key="oi_idx_sel",
+            format_func=lambda a: f"{ASSET_BADGES[a][0]} · {a}" if a in ASSET_BADGES else a,
+            label_visibility="collapsed",
+        )
+    ikey, step, yf_s = UP_IDX[idx_name]
+    exps, exp_err = fetch_expiries(ikey)
+    exp_opts = (exps if exps else []) + ["Custom YYYY-MM-DD"]
+    with oc2:
+        exp_opt = st.selectbox("Expiry", exp_opts, key=f"oi_exp_{idx_name}", label_visibility="collapsed")
+    with oc3:
+        if st.button("⟳", key="oi_ref_btn"):
+            fetch_expiries.clear()
+            fetch_oi.clear()
+            safe_rerun_app()
+
+    if exp_err and not exps:
+        st.warning(f"Auto expiry load nahi hui ({exp_err}). Custom date daalein.")
+    exp_val = st.text_input("Expiry Date (YYYY-MM-DD)", value="", key="oi_exp_dt").strip() if exp_opt == "Custom YYYY-MM-DD" else exp_opt
+    if not exp_val:
+        st.info("Expiry date (YYYY-MM-DD) enter karein.")
+        st.stop()
+
+    run_live_section(lambda: render_oi_live(idx_name, ikey, step, yf_s, exp_val), 15)
 
 def render_journal_live():
     all_t = st.session_state["trades"]
