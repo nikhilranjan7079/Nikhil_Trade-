@@ -305,7 +305,7 @@ html, body, .stApp {{
   font-variant-numeric: tabular-nums !important;
 }}
 .block-container {{
-  padding: 0.2rem 0.45rem 4.8rem !important;
+  padding: 0.15rem 0.4rem 4.3rem !important;
   max-width: 780px !important;
 }}
 header[data-testid="stHeader"],
@@ -317,26 +317,33 @@ footer,
   display: none !important;
 }}
 div[data-testid="stVerticalBlock"] {{
-  gap: 0.2rem !important;
+  gap: 0.16rem !important;
 }}
 div[data-testid="stSelectbox"] label {{
   display: none !important;
 }}
-/* Ultra-compact top controls (India, NIFTY 50, TF, Auto, Setup) */
+
+/* Ultra-slim top select boxes (red mark fix) */
+div[data-testid="stSelectbox"] div[data-baseweb="select"] {{
+  min-height: 24px !important;
+}}
 div[data-baseweb="select"] > div {{
   background: #131b2b !important;
   border: 1px solid #222e45 !important;
   border-radius: 7px !important;
   min-height: 24px !important;
+  max-height: 24px !important;
   height: 24px !important;
-  padding: 0 5px !important;
+  padding: 0 4px !important;
   font-size: 10.5px !important;
   font-weight: 600 !important;
   color: #e2e8f0 !important;
+  line-height: 22px !important;
 }}
 div[data-baseweb="select"] > div > div {{
-  padding-top: 0 !important;
-  padding-bottom: 0 !important;
+  padding: 0 2px !important;
+  min-height: 22px !important;
+  line-height: 22px !important;
 }}
 div[data-baseweb="select"] svg {{
   fill: #94a3b8 !important;
@@ -351,12 +358,12 @@ div[data-testid="stTextInput"] input {{
   font-size: 11px !important;
   min-height: 24px !important;
   height: 24px !important;
-  padding: 1px 6px !important;
+  padding: 0 6px !important;
 }}
 
 /* Hide CSS marker elements completely */
 div[data-testid="stElementContainer"]:has(.row-2),
-div[data-testid="stElementContainer"]:has(.row-3t),
+div[data-testid="stElementContainer"]:has(.row-4t),
 div[data-testid="stElementContainer"]:has(.row-3e),
 div[data-testid="stElementContainer"]:has(.row-hdr),
 div[data-testid="stElementContainer"]:has(.row-nhdr),
@@ -365,7 +372,7 @@ div[data-testid="stElementContainer"]:has(.btn-ce),
 div[data-testid="stElementContainer"]:has(.btn-pe),
 div[data-testid="stElementContainer"]:has(.btn-exit),
 div[data-testid="element-container"]:has(.row-2),
-div[data-testid="element-container"]:has(.row-3t),
+div[data-testid="element-container"]:has(.row-4t),
 div[data-testid="element-container"]:has(.row-3e),
 div[data-testid="element-container"]:has(.row-hdr),
 div[data-testid="element-container"]:has(.row-nhdr),
@@ -380,7 +387,7 @@ div[data-testid="element-container"]:has(.btn-exit) {{
 
 /* Force true horizontal rows on mobile */
 div[data-testid="stHorizontalBlock"]:has(.row-2),
-div[data-testid="stHorizontalBlock"]:has(.row-3t),
+div[data-testid="stHorizontalBlock"]:has(.row-4t),
 div[data-testid="stHorizontalBlock"]:has(.row-hdr),
 div[data-testid="stHorizontalBlock"]:has(.row-nhdr) {{
   display: flex !important;
@@ -395,10 +402,9 @@ div[data-testid="stHorizontalBlock"]:has(.row-3e) {{
   flex-direction: row !important;
   flex-wrap: nowrap !important;
   align-items: center !important;
-  gap: 5px !important;
-  margin-top: 8px !important;
-  margin-bottom: 5px !important;
-  padding-top: 2px !important;
+  gap: 4px !important;
+  margin-top: 4px !important;
+  margin-bottom: 3px !important;
 }}
 div[data-testid="stHorizontalBlock"]:has(.row-2) > div[data-testid="stColumn"],
 div[data-testid="stHorizontalBlock"]:has(.row-2) > div[data-testid="column"] {{
@@ -407,8 +413,8 @@ div[data-testid="stHorizontalBlock"]:has(.row-2) > div[data-testid="column"] {{
   width: auto !important;
   padding: 0 !important;
 }}
-div[data-testid="stHorizontalBlock"]:has(.row-3t) > div[data-testid="stColumn"],
-div[data-testid="stHorizontalBlock"]:has(.row-3t) > div[data-testid="column"],
+div[data-testid="stHorizontalBlock"]:has(.row-4t) > div[data-testid="stColumn"],
+div[data-testid="stHorizontalBlock"]:has(.row-4t) > div[data-testid="column"],
 div[data-testid="stHorizontalBlock"]:has(.row-3e) > div[data-testid="stColumn"],
 div[data-testid="stHorizontalBlock"]:has(.row-3e) > div[data-testid="column"],
 div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div[data-testid="stColumn"],
@@ -419,10 +425,12 @@ div[data-testid="stHorizontalBlock"]:has(.row-nhdr) > div[data-testid="column"] 
   width: auto !important;
   padding: 0 !important;
 }}
-div[data-testid="stHorizontalBlock"]:has(.row-3t) > div:nth-child(1) {{ flex: 0 0 26% !important; }}
-div[data-testid="stHorizontalBlock"]:has(.row-3t) > div:nth-child(2) {{ flex: 0 0 56% !important; }}
-div[data-testid="stHorizontalBlock"]:has(.row-3t) > div:nth-child(3) {{ flex: 1 1 0 !important; }}
-div[data-testid="stHorizontalBlock"]:has(.row-3t) div.stButton > button,
+/* 4-item compact row 2: TF | Auto | Setup | Refresh */
+div[data-testid="stHorizontalBlock"]:has(.row-4t) > div:nth-child(1) {{ flex: 0 0 18% !important; }}
+div[data-testid="stHorizontalBlock"]:has(.row-4t) > div:nth-child(2) {{ flex: 0 0 24% !important; }}
+div[data-testid="stHorizontalBlock"]:has(.row-4t) > div:nth-child(3) {{ flex: 0 0 44% !important; }}
+div[data-testid="stHorizontalBlock"]:has(.row-4t) > div:nth-child(4) {{ flex: 1 1 0 !important; }}
+div[data-testid="stHorizontalBlock"]:has(.row-4t) div.stButton > button,
 div[data-testid="stHorizontalBlock"]:has(.row-nhdr) div.stButton > button {{
   min-height: 24px !important;
   height: 24px !important;
@@ -430,37 +438,54 @@ div[data-testid="stHorizontalBlock"]:has(.row-nhdr) div.stButton > button {{
   font-size: 11px !important;
   border-radius: 7px !important;
 }}
-div[data-testid="stHorizontalBlock"]:has(.row-nhdr) > div:nth-child(1) {{ flex: 0 0 84% !important; }}
+div[data-testid="stHorizontalBlock"]:has(.row-nhdr) > div:nth-child(1) {{ flex: 0 0 86% !important; }}
 div[data-testid="stHorizontalBlock"]:has(.row-nhdr) > div:nth-child(2) {{ flex: 1 1 0 !important; }}
 
-div[data-testid="stHorizontalBlock"]:has(.row-3e) > div:nth-child(1) {{ flex: 0 0 39% !important; }}
-div[data-testid="stHorizontalBlock"]:has(.row-3e) > div:nth-child(2) {{ flex: 0 0 39% !important; }}
+div[data-testid="stHorizontalBlock"]:has(.row-3e) > div:nth-child(1) {{ flex: 0 0 40% !important; }}
+div[data-testid="stHorizontalBlock"]:has(.row-3e) > div:nth-child(2) {{ flex: 0 0 40% !important; }}
 div[data-testid="stHorizontalBlock"]:has(.row-3e) > div:nth-child(3) {{ flex: 1 1 0 !important; }}
 
-div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(1) {{ flex: 0 0 82% !important; }}
+div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(1) {{ flex: 0 0 84% !important; }}
 div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(2) {{ flex: 1 1 0 !important; }}
 
-/* Verified 4-5 News Cards */
+/* Horizontal Swipeable Verified News Cards (saves ~320px vertical space, same text size) */
 .vnews-hdr {{
   font-size: 10px;
   font-weight: 800;
   color: #00d09c;
-  letter-spacing: 0.35px;
+  letter-spacing: 0.3px;
   text-transform: uppercase;
-  padding: 2px 2px;
+  padding: 0 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }}
 .vnews-wrap {{
   display: flex;
-  flex-direction: column;
-  gap: 5px;
-  margin-bottom: 5px;
+  flex-direction: row;
+  gap: 6px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 2px;
+  margin-bottom: 2px;
+}}
+.vnews-wrap::-webkit-scrollbar {{
+  height: 3px;
+}}
+.vnews-wrap::-webkit-scrollbar-thumb {{
+  background: #26334d;
+  border-radius: 4px;
 }}
 .vnews-card {{
+  flex: 0 0 82%;
+  max-width: 310px;
+  scroll-snap-align: start;
   background: #111827;
   border: 1px solid #1f2937;
   border-left: 3px solid #00d09c;
-  border-radius: 10px;
-  padding: 7px 9px;
+  border-radius: 9px;
+  padding: 5px 8px;
 }}
 .vnews-top {{
   display: flex;
@@ -476,7 +501,7 @@ div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(2) {{ flex: 1
   background: rgba(0, 208, 156, 0.12);
   border: 1px solid rgba(0, 208, 156, 0.35);
   border-radius: 5px;
-  padding: 1px 5px;
+  padding: 0 5px;
 }}
 .vnews-time {{
   font-size: 9px;
@@ -487,7 +512,11 @@ div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(2) {{ flex: 1
   font-size: 11.5px;
   font-weight: 700;
   color: #f8fafc;
-  line-height: 1.3;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }}
 .vnews-title a {{
   color: #f8fafc !important;
@@ -496,8 +525,12 @@ div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(2) {{ flex: 1
 .vnews-desc {{
   font-size: 10px;
   color: #94a3b8;
-  line-height: 1.32;
+  line-height: 1.25;
   margin-top: 2px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }}
 
 /* Fixed native-style bottom navigation bar */
@@ -511,7 +544,7 @@ div[data-testid="stHorizontalBlock"]:has(.nav-pin) {{
   backdrop-filter: blur(18px) !important;
   -webkit-backdrop-filter: blur(18px) !important;
   border-top: 1px solid #1f2937 !important;
-  padding: 7px 10px calc(8px + env(safe-area-inset-bottom)) !important;
+  padding: 6px 10px calc(7px + env(safe-area-inset-bottom)) !important;
   margin: 0 !important;
   display: flex !important;
   flex-direction: row !important;
@@ -528,12 +561,12 @@ div[data-testid="stHorizontalBlock"]:has(.nav-pin) > div[data-testid="column"] {
 }}
 div[data-testid="stHorizontalBlock"]:has(.nav-pin) div.stButton > button {{
   width: 100% !important;
-  min-height: 42px !important;
-  border-radius: 11px !important;
+  min-height: 38px !important;
+  border-radius: 10px !important;
   font-size: 12px !important;
   font-weight: 700 !important;
   letter-spacing: 0.2px !important;
-  padding: 5px 4px !important;
+  padding: 4px 4px !important;
   white-space: nowrap !important;
 }}
 div[data-testid="stHorizontalBlock"]:has(.nav-pin) div.stButton > button[kind="primary"] {{
@@ -551,14 +584,14 @@ div[data-testid="stHorizontalBlock"]:has(.nav-pin) div.stButton > button[kind="s
 div.stButton > button,
 div.stDownloadButton > button {{
   width: 100% !important;
-  border-radius: 10px !important;
+  border-radius: 9px !important;
   background: #131b2b !important;
   border: 1px solid #26334d !important;
   color: #e2e8f0 !important;
   font-size: 12px !important;
   font-weight: 700 !important;
-  min-height: 35px !important;
-  padding: 5px 6px !important;
+  min-height: 31px !important;
+  padding: 3px 6px !important;
   white-space: nowrap !important;
   transition: transform 0.08s ease, border-color 0.15s ease !important;
 }}
@@ -581,7 +614,7 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   color: #ff947d !important;
 }}
 
-/* Top Bar & Cards */
+/* Top Bar & Cards (same text size, compact padding) */
 .bar {{
   display: flex;
   justify-content: space-between;
@@ -590,15 +623,15 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   color: #cbd5e1;
   background: #111827;
   border: 1px solid #1f2937;
-  border-radius: 10px;
-  padding: 5px 9px;
+  border-radius: 9px;
+  padding: 4px 8px;
 }}
 .a-logo {{
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 22px;
-  height: 17px;
+  height: 16px;
   padding: 0 4px;
   margin-right: 4px;
   border-radius: 5px;
@@ -654,48 +687,48 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   background: #0d1321;
   border: 1px solid #1f2937;
   border-bottom: none;
-  border-radius: 8px 8px 0 0;
-  padding: 4px 8px;
-  margin-top: 5px;
+  border-radius: 7px 7px 0 0;
+  padding: 3px 7px;
+  margin-top: 2px;
   display: flex;
   justify-content: space-between;
   align-items: center;
 }}
-.g2 {{ display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 3px; margin-bottom: 5px; }}
-.g3 {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 3px; }}
-.g5 {{ display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 3px; }}
+.g2 {{ display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 2px; margin-bottom: 3px; }}
+.g3 {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 2px; }}
+.g5 {{ display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; margin-top: 2px; }}
 .cd {{
   background: #111827;
   border: 1px solid #1f2937;
-  border-radius: 12px;
-  padding: 7px 10px;
+  border-radius: 10px;
+  padding: 5px 8px;
 }}
 .lb {{
   font-size: 9.5px;
   color: #94a3b8;
   font-weight: 700;
-  letter-spacing: 0.45px;
+  letter-spacing: 0.35px;
   text-transform: uppercase;
 }}
 .vl {{
   font-size: 16.5px;
   font-weight: 800;
   color: #f8fafc;
-  line-height: 1.2;
+  line-height: 1.15;
   margin-top: 1px;
   letter-spacing: -0.2px;
 }}
 .vl-sm {{
   font-size: 13.5px;
   font-weight: 800;
-  line-height: 1.25;
+  line-height: 1.2;
   margin-top: 1px;
 }}
 .sb {{
   font-size: 10px;
   color: #94a3b8;
-  margin-top: 2px;
-  line-height: 1.25;
+  margin-top: 1px;
+  line-height: 1.2;
 }}
 .b-buy {{
   display: inline-block;
@@ -725,33 +758,33 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   font-weight: 800;
 }}
 .lv {{
-  border-radius: 9px;
-  padding: 5px 3px;
+  border-radius: 8px;
+  padding: 3px 2px;
   text-align: center;
   font-size: 10.5px;
   font-weight: 700;
-  line-height: 1.22;
+  line-height: 1.18;
   border: 1px solid transparent;
 }}
 .lr {{ background: rgba(235, 91, 60, 0.14); color: #ff947d; border-color: rgba(235, 91, 60, 0.25); }}
-.lp {{ background: rgba(245, 184, 65, 0.14); color: #facc15; border-color: rgba(245, 184, 65, 0.28); margin-top: 4px; }}
+.lp {{ background: rgba(245, 184, 65, 0.14); color: #facc15; border-color: rgba(245, 184, 65, 0.28); margin-top: 3px; }}
 .ls {{ background: rgba(0, 208, 156, 0.13); color: #5eead4; border-color: rgba(0, 208, 156, 0.24); }}
 .lf {{ background: rgba(96, 165, 250, 0.13); color: #93c5fd; border-color: rgba(96, 165, 250, 0.24); }}
 .lf-hit {{ background: rgba(245, 184, 65, 0.22); color: #fde047; border-color: rgba(245, 184, 65, 0.55); }}
 .sec-h {{
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 800;
   color: #cbd5e1;
-  margin: 5px 0 2px 2px;
-  letter-spacing: 0.4px;
+  margin: 3px 0 1px 2px;
+  letter-spacing: 0.35px;
   text-transform: uppercase;
 }}
 .t-card {{
   background: #111827;
   border: 1px solid #1f2937;
-  border-radius: 12px;
-  padding: 8px 10px;
-  margin-bottom: 5px;
+  border-radius: 11px;
+  padding: 7px 9px;
+  margin-bottom: 4px;
 }}
 .t-top {{
   display: flex;
@@ -772,8 +805,8 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
 .t-meta {{
   font-size: 10.5px;
   color: #94a3b8;
-  margin-top: 3px;
-  line-height: 1.3;
+  margin-top: 2px;
+  line-height: 1.25;
 }}
 .tag {{
   display: inline-block;
@@ -788,7 +821,7 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
 div[data-testid="stExpander"] {{
   background: #111827 !important;
   border: 1px solid #1f2937 !important;
-  border-radius: 12px !important;
+  border-radius: 11px !important;
 }}
 div[data-testid="stExpander"] summary {{
   font-size: 12px !important;
@@ -869,14 +902,13 @@ def _clean_html(txt):
         return ""
     s = html.unescape(re.sub(r"<[^>]+>", " ", str(txt)))
     s = re.sub(r"\s+", " ", s).strip()
-    return s[:155] + ("..." if len(s) > 155 else "")
+    return s[:130] + ("..." if len(s) > 130 else "")
 
 @st.cache_data(ttl=55)
 def fetch_verified_news(folder, pick, symbol):
     items = []
     seen = set()
 
-    # 1. Verified yfinance news
     try:
         raw_news = yf.Ticker(symbol).news or []
         for n in raw_news:
@@ -895,7 +927,6 @@ def fetch_verified_news(folder, pick, symbol):
     except Exception:
         pass
 
-    # 2. Verified Google News RSS (strictly filtered by VERIFIED_SOURCES)
     queries = [NEWS_QUERIES.get(pick) or (f"{pick} stock market India" if folder == "India" else f"{pick} market news")]
     if folder == "India":
         queries.append("NSE BSE Nifty India stock market")
@@ -1100,7 +1131,7 @@ def _verified_news_body(folder, pick, symbol):
         now_t = datetime.now(IST).strftime("%H:%M:%S")
         st.markdown(
             f'<span class="row-nhdr"></span>'
-            f'<div class="vnews-hdr">✓ Verified News · {html.escape(pick)} · Auto 1m · {now_t}</div>',
+            f'<div class="vnews-hdr">✓ Verified News ({html.escape(pick)}) · Swipe 5 · Auto 1m · {now_t}</div>',
             unsafe_allow_html=True,
         )
     with nh2:
@@ -1139,7 +1170,7 @@ def render_verified_news(folder, pick, symbol):
         _verified_news_body(folder, pick, symbol)
 
 def render_live_chart(df, p, symbol, pp=None):
-    cdf = df.tail(40).copy()
+    cdf = df.tail(38).copy()
     if cdf.empty:
         return
     is_intra = len(cdf) > 1 and (cdf.index[-1] - cdf.index[0]).days < 5
@@ -1181,18 +1212,18 @@ def render_live_chart(df, p, symbol, pp=None):
         showarrow=False,
         xanchor="right",
         yanchor="bottom",
-        font=dict(color=last_clr, size=10, family="Inter"),
+        font=dict(color=last_clr, size=9.5, family="Inter"),
         bgcolor="rgba(17,24,39,0.88)",
         bordercolor=last_clr,
         borderwidth=1,
         borderpad=2,
     )
     fig.update_layout(
-        height=200,
-        margin=dict(l=2, r=2, t=4, b=0),
+        height=148,
+        margin=dict(l=2, r=2, t=2, b=0),
         paper_bgcolor="#111827",
         plot_bgcolor="#111827",
-        font=dict(color="#94a3b8", size=9.5),
+        font=dict(color="#94a3b8", size=9),
         xaxis=dict(rangeslider=dict(visible=False), showgrid=False, nticks=5),
         yaxis=dict(side="right", showgrid=True, gridcolor="#1f2937"),
         showlegend=False,
@@ -1214,8 +1245,8 @@ def render_tv_chart(symbol, exec_tf):
     cid = "tv_" + re.sub(r"[^a-zA-Z0-9]", "_", f"{tv_sym}_{itv}")
 
     html_code = f"""
-    <div class="tradingview-widget-container" style="height:215px;width:100%;border-radius:10px;overflow:hidden;border:1px solid #1f2937;">
-      <div id="{cid}" style="height:215px;width:100%;"></div>
+    <div class="tradingview-widget-container" style="height:165px;width:100%;border-radius:9px;overflow:hidden;border:1px solid #1f2937;">
+      <div id="{cid}" style="height:165px;width:100%;"></div>
       <script src="https://s3.tradingview.com/tv.js"></script>
       <script>
         new TradingView.widget({{
@@ -1236,11 +1267,11 @@ def render_tv_chart(symbol, exec_tf):
       </script>
     </div>
     """
-    components.html(html_code, height=219)
+    components.html(html_code, height=168)
 
 def render_pct_move_panel(df):
     """Same Color Per-Candle % Move (Above Zero) — Blue bars + Yellow Avg Line + Signed % labels."""
-    cdf = df.tail(36).copy()
+    cdf = df.tail(34).copy()
     if len(cdf) < 3:
         return
     is_intra = (cdf.index[-1] - cdf.index[0]).days < 5
@@ -1256,8 +1287,8 @@ def render_pct_move_panel(df):
 
     st.markdown(
         f'<div class="pct-hdr">'
-        f'<span>Same Color Per-Candle % Move (Above Zero)</span>'
-        f'<span>% Move: <b style="color:{mv_clr}">{cur_signed:+.2f}%</b> &nbsp;|&nbsp; Avg: <b style="color:#facc15">{cur_avg:.2f}%</b></span>'
+        f'<span>Per-Candle % Move (Above Zero)</span>'
+        f'<span>Move: <b style="color:{mv_clr}">{cur_signed:+.2f}%</b> &nbsp;|&nbsp; Avg: <b style="color:#facc15">{cur_avg:.2f}%</b></span>'
         f'</div>',
         unsafe_allow_html=True,
     )
@@ -1282,7 +1313,7 @@ def render_pct_move_panel(df):
             x=x_lbl,
             y=avg_pct,
             mode="lines",
-            line=dict(color="#facc15", width=1.6, shape="spline", smoothing=1.1),
+            line=dict(color="#facc15", width=1.5, shape="spline", smoothing=1.1),
             hoverinfo="skip",
             name="Avg Line",
         )
@@ -1304,30 +1335,30 @@ def render_pct_move_panel(df):
             y=a_val,
             text=f"{s_val:+.2f}%",
             showarrow=False,
-            yshift=10,
-            font=dict(color="#e2e8f0", size=8.5, family="Inter"),
+            yshift=8,
+            font=dict(color="#e2e8f0", size=8, family="Inter"),
             bgcolor="rgba(15, 23, 42, 0.90)",
             bordercolor="#334155",
             borderwidth=1,
-            borderpad=2,
+            borderpad=1,
         )
 
-    y_max = max(float(abs_pct.max()) * 1.35, 0.15)
+    y_max = max(float(abs_pct.max()) * 1.45, 0.15)
     fig.update_layout(
-        height=120,
-        margin=dict(l=2, r=2, t=6, b=2),
+        height=85,
+        margin=dict(l=2, r=2, t=4, b=2),
         paper_bgcolor="#0d1321",
         plot_bgcolor="#0d1321",
         showlegend=False,
         bargap=0.18,
-        xaxis=dict(showgrid=False, nticks=6, tickfont=dict(color="#64748b", size=8.5)),
+        xaxis=dict(showgrid=False, nticks=6, tickfont=dict(color="#64748b", size=8)),
         yaxis=dict(
             side="right",
             showgrid=True,
             gridcolor="#1a2234",
             ticksuffix="%",
             tickformat=".2f",
-            tickfont=dict(color="#64748b", size=8.5),
+            tickfont=dict(color="#64748b", size=8),
             range=[0, y_max],
         ),
     )
@@ -1352,12 +1383,12 @@ def render_candle_tape(df):
         bg = "rgba(0,208,156,0.12)" if pc >= 0 else "rgba(235,91,60,0.12)"
         bdr = "rgba(0,208,156,0.5)" if is_last and pc >= 0 else ("rgba(235,91,60,0.5)" if is_last else "#1f2937")
         cells.append(
-            f'<div style="background:{bg};border:1px solid {bdr};border-radius:7px;padding:3px 2px;text-align:center;">'
-            f'<div style="font-size:8.5px;color:#94a3b8;font-weight:700;">{t_lbl}</div>'
+            f'<div style="background:{bg};border:1px solid {bdr};border-radius:6px;padding:2px 2px;text-align:center;">'
+            f'<div style="font-size:8px;color:#94a3b8;font-weight:700;">{t_lbl}</div>'
             f'<div style="font-size:10px;color:{clr};font-weight:800;">{pc:+.2f}%</div></div>'
         )
     st.markdown(
-        f'<div style="display:grid;grid-template-columns:repeat({tail_n},1fr);gap:4px;margin-top:2px;margin-bottom:4px;">'
+        f'<div style="display:grid;grid-template-columns:repeat({tail_n},1fr);gap:3px;margin-top:1px;margin-bottom:2px;">'
         + "".join(cells)
         + "</div>",
         unsafe_allow_html=True,
@@ -1486,6 +1517,7 @@ def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
 
 def render_terminal():
     cat_keys = list(FOLDERS.keys())
+    # Compact Row 1: Folder | Asset
     r1a, r1b = st.columns(2)
     with r1a:
         st.markdown('<span class="row-2"></span>', unsafe_allow_html=True)
@@ -1503,20 +1535,21 @@ def render_terminal():
     if not symbol:
         st.stop()
 
-    r2a, r2b, r2c = st.columns([1.0, 1.5, 0.7])
+    # Compact Row 2: TF | Auto | Setup Tag | Refresh (all 4 in 1 slim line)
+    r2a, r2b, r2c, r2d = st.columns([0.9, 1.1, 1.9, 0.55])
     with r2a:
-        st.markdown('<span class="row-3t"></span>', unsafe_allow_html=True)
+        st.markdown('<span class="row-4t"></span>', unsafe_allow_html=True)
         exec_tf = st.selectbox("TF", ["1m", "5m", "15m", "1h", "1d"], key="sel_tf", label_visibility="collapsed")
     with r2b:
         ref_opt = st.selectbox("Auto", ["⚡ 5s", "⚡ 15s", "⚡ 30s", "⚡ 60s", "Off"], key="sel_ref", label_visibility="collapsed")
     with r2c:
+        st.selectbox("Setup Tag", SETUP_TAGS, key="sel_setup", label_visibility="collapsed")
+    with r2d:
         if st.button("⟳", key="desk_ref"):
             st.cache_data.clear()
             safe_rerun_app()
 
-    st.selectbox("Setup Tag", SETUP_TAGS, key="sel_setup", label_visibility="collapsed")
-
-    # 4-5 Verified News Cards (auto 1m refresh + manual refresh button)
+    # Compact Horizontal Swipeable Verified News (5 cards, auto 1m + manual refresh)
     render_verified_news(folder, pick, symbol)
 
     # Non-India ke liye Live TradingView Chart
