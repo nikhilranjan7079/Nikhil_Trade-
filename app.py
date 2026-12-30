@@ -30,7 +30,7 @@ DEFAULTS = {
     "sel_folder": "India",
     "sel_pick": "NIFTY 50",
     "sel_tf": "5m",
-    "sel_ref": "⚡ 5s",
+    "sel_ref": "⚡ 2s",
     "sel_lot": 1,
     "sel_setup": "Support S/R",
 }
@@ -289,12 +289,12 @@ def get_bg_css():
                 with open(fn, "rb") as f:
                     b64 = base64.b64encode(f.read()).decode()
                 return (
-                    f'.stApp{{background:linear-gradient(rgba(11,15,23,.84),rgba(11,15,23,.93)),'
+                    f'.stApp{{background:linear-gradient(rgba(5,8,15,.88),rgba(5,8,15,.95)),'
                     f'url("data:image/{ext};base64,{b64}") center/cover fixed no-repeat!important}}'
                 )
         except Exception:
             pass
-    return ".stApp{background:#0b0f17!important}"
+    return ".stApp{background:#05080f!important}"
 
 st.markdown(f"""<style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap');
@@ -332,8 +332,8 @@ div[data-testid="stSelectbox"] div[data-baseweb="select"] {{
   min-height: 24px !important;
 }}
 div[data-baseweb="select"] > div {{
-  background: #131b2b !important;
-  border: 1px solid #222e45 !important;
+  background: #0f1623 !important;
+  border: 1px solid #1e293b !important;
   border-radius: 7px !important;
   min-height: 24px !important;
   max-height: 24px !important;
@@ -355,8 +355,8 @@ div[data-baseweb="select"] svg {{
   height: 12px !important;
 }}
 div[data-testid="stTextInput"] input {{
-  background: #131b2b !important;
-  border: 1px solid #222e45 !important;
+  background: #0f1623 !important;
+  border: 1px solid #1e293b !important;
   border-radius: 7px !important;
   color: #f1f5f9 !important;
   font-size: 11px !important;
@@ -458,14 +458,14 @@ div[data-testid="stHorizontalBlock"]:has(.row-nhdr) div.stButton > button {{
   font-size: 11px !important;
   border-radius: 7px !important;
 }}
-div[data-testid="stHorizontalBlock"]:has(.row-nhdr) > div:nth-child(1) {{ flex: 0 0 86% !important; }}
+div[data-testid="stHorizontalBlock"]:has(.row-nhdr) > div:nth-child(1) {{ flex: 0 0 88% !important; }}
 div[data-testid="stHorizontalBlock"]:has(.row-nhdr) > div:nth-child(2) {{ flex: 1 1 0 !important; }}
 
-div[data-testid="stHorizontalBlock"]:has(.row-3e) > div:nth-child(1) {{ flex: 0 0 40% !important; }}
-div[data-testid="stHorizontalBlock"]:has(.row-3e) > div:nth-child(2) {{ flex: 0 0 40% !important; }}
+div[data-testid="stHorizontalBlock"]:has(.row-3e) > div:nth-child(1) {{ flex: 0 0 41% !important; }}
+div[data-testid="stHorizontalBlock"]:has(.row-3e) > div:nth-child(2) {{ flex: 0 0 41% !important; }}
 div[data-testid="stHorizontalBlock"]:has(.row-3e) > div:nth-child(3) {{ flex: 1 1 0 !important; }}
 
-div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(1) {{ flex: 0 0 86% !important; }}
+div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(1) {{ flex: 0 0 88% !important; }}
 div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(2) {{ flex: 1 1 0 !important; }}
 
 /* Verified News Cards */
@@ -501,8 +501,8 @@ div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(2) {{ flex: 1
   flex: 0 0 84%;
   max-width: 320px;
   scroll-snap-align: start;
-  background: #111827;
-  border: 1px solid #1f2937;
+  background: #0d1320;
+  border: 1px solid #1e293b;
   border-left: 3px solid #00d09c;
   border-radius: 9px;
   padding: 6px 8px;
@@ -555,8 +555,8 @@ div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(2) {{ flex: 1
 
 /* OI S&R Status Banner & Compact Table */
 .oi-alert {{
-  background: #111827;
-  border: 1px solid #26334d;
+  background: #0d1320;
+  border: 1px solid #1e293b;
   border-left: 3px solid #f5b841;
   border-radius: 9px;
   padding: 6px 9px;
@@ -570,14 +570,14 @@ div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(2) {{ flex: 1
   width: 100%;
   border-collapse: collapse;
   font-size: 10px;
-  background: #111827;
-  border: 1px solid #1f2937;
+  background: #0d1320;
+  border: 1px solid #1e293b;
   border-radius: 10px;
   overflow: hidden;
   margin-top: 3px;
 }}
 .oi-tbl th {{
-  background: #182235;
+  background: #141d2e;
   color: #94a3b8;
   font-weight: 800;
   padding: 5px 4px;
@@ -587,7 +587,7 @@ div[data-testid="stHorizontalBlock"]:has(.row-hdr) > div:nth-child(2) {{ flex: 1
 .oi-tbl td {{
   padding: 5px 4px;
   text-align: center;
-  border-bottom: 1px solid #1a2234;
+  border-bottom: 1px solid #172033;
   color: #e2e8f0;
   font-weight: 600;
 }}
@@ -607,10 +607,10 @@ div[data-testid="stHorizontalBlock"]:has(.nav-pin) {{
   left: 0 !important;
   right: 0 !important;
   z-index: 9999 !important;
-  background: rgba(11, 15, 23, 0.96) !important;
+  background: rgba(5, 8, 15, 0.96) !important;
   backdrop-filter: blur(18px) !important;
   -webkit-backdrop-filter: blur(18px) !important;
-  border-top: 1px solid #1f2937 !important;
+  border-top: 1px solid #1e293b !important;
   padding: 6px 10px calc(7px + env(safe-area-inset-bottom)) !important;
   margin: 0 !important;
   display: flex !important;
@@ -652,13 +652,13 @@ div.stButton > button,
 div.stDownloadButton > button {{
   width: 100% !important;
   border-radius: 9px !important;
-  background: #131b2b !important;
+  background: #0f1623 !important;
   border: 1px solid #26334d !important;
   color: #e2e8f0 !important;
-  font-size: 12px !important;
+  font-size: 11px !important;
   font-weight: 700 !important;
-  min-height: 32px !important;
-  padding: 3px 6px !important;
+  min-height: 33px !important;
+  padding: 3px 4px !important;
   white-space: nowrap !important;
   transition: transform 0.08s ease, border-color 0.15s ease !important;
 }}
@@ -688,8 +688,8 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   align-items: center;
   font-size: 10.5px;
   color: #cbd5e1;
-  background: #111827;
-  border: 1px solid #1f2937;
+  background: #0d1320;
+  border: 1px solid #1e293b;
   border-radius: 9px;
   padding: 5px 9px;
   margin-top: 2px;
@@ -752,8 +752,8 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   font-size: 9.5px;
   font-weight: 700;
   color: #cbd5e1;
-  background: #0d1321;
-  border: 1px solid #1f2937;
+  background: #0a0f1a;
+  border: 1px solid #1e293b;
   border-bottom: none;
   border-radius: 8px 8px 0 0;
   padding: 4px 8px;
@@ -767,8 +767,8 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
 .g3 {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 3px; }}
 .g5 {{ display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 3px; }}
 .cd {{
-  background: #111827;
-  border: 1px solid #1f2937;
+  background: #0d1320;
+  border: 1px solid #1e293b;
   border-radius: 10px;
   padding: 6px 9px;
 }}
@@ -844,13 +844,13 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   font-size: 10px;
   font-weight: 800;
   color: #cbd5e1;
-  margin: 4px 0 2px 2px;
+  margin: 5px 0 2px 2px;
   letter-spacing: 0.35px;
   text-transform: uppercase;
 }}
 .t-card {{
-  background: #111827;
-  border: 1px solid #1f2937;
+  background: #0d1320;
+  border: 1px solid #1e293b;
   border-radius: 11px;
   padding: 7px 9px;
   margin-bottom: 4px;
@@ -888,8 +888,8 @@ div[data-testid="stColumn"]:has(.btn-exit) div.stButton > button {{
   margin-left: 4px;
 }}
 div[data-testid="stExpander"] {{
-  background: #111827 !important;
-  border: 1px solid #1f2937 !important;
+  background: #0d1320 !important;
+  border: 1px solid #1e293b !important;
   border-radius: 11px !important;
 }}
 div[data-testid="stExpander"] summary {{
@@ -898,14 +898,14 @@ div[data-testid="stExpander"] summary {{
   color: #e2e8f0 !important;
 }}
 
-/* ================= LAPTOP BREAKPOINT (768px - 1279px) ================= */
+/* ================= LAPTOP & DESKTOP PRO TERMINAL (768px+) ================= */
 @media (min-width: 768px) {{
   .block-container {{
-    max-width: 1120px !important;
-    padding: 0.6rem 1.2rem 5.2rem !important;
+    max-width: 1240px !important;
+    padding: 0.55rem 1.2rem 4.8rem !important;
   }}
   div[data-testid="stVerticalBlock"] {{
-    gap: 0.42rem !important;
+    gap: 0.36rem !important;
   }}
   div[data-baseweb="select"] > div {{
     min-height: 30px !important;
@@ -930,55 +930,51 @@ div[data-testid="stExpander"] summary {{
     grid-template-columns: repeat(4, 1fr) !important;
     gap: 8px !important;
   }}
-  .g2 {{ gap: 8px !important; }}
-  .g3 {{ gap: 8px !important; }}
-  .g5 {{ gap: 6px !important; }}
-  .cd {{ padding: 9px 12px !important; border-radius: 12px !important; }}
-  .lb {{ font-size: 10.5px !important; }}
-  .vl {{ font-size: 19px !important; }}
-  .vl-sm {{ font-size: 14.5px !important; }}
-  .sb {{ font-size: 11px !important; }}
-  .bar {{ font-size: 12px !important; padding: 7px 12px !important; }}
-  .lv {{ font-size: 11.5px !important; padding: 6px 4px !important; }}
-  .oi-tbl {{ font-size: 11.5px !important; }}
-  .oi-tbl th, .oi-tbl td {{ padding: 7px 6px !important; }}
-  .oi-alert {{ font-size: 12px !important; padding: 8px 12px !important; }}
+  .g2 {{ gap: 7px !important; }}
+  .g3 {{ gap: 6px !important; }}
+  .g5 {{ gap: 5px !important; }}
+  .cd {{ padding: 8px 11px !important; border-radius: 11px !important; }}
+  .lb {{ font-size: 10px !important; }}
+  .vl {{ font-size: 18px !important; }}
+  .vl-sm {{ font-size: 14px !important; }}
+  .sb {{ font-size: 10.5px !important; }}
+  .bar {{ font-size: 11.5px !important; padding: 6px 11px !important; }}
+  .lv {{ font-size: 11px !important; padding: 6px 4px !important; }}
+  .oi-tbl {{ font-size: 11px !important; }}
+  .oi-tbl th, .oi-tbl td {{ padding: 6px 5px !important; }}
+  .oi-alert {{ font-size: 12px !important; padding: 7px 11px !important; }}
   .vnews-card {{
-    flex: 0 0 32% !important;
+    flex: 1 1 0 !important;
+    min-width: 210px !important;
     max-width: none !important;
-    padding: 8px 10px !important;
+    padding: 7px 9px !important;
   }}
-  .vnews-title {{ font-size: 12px !important; }}
-  .vnews-desc {{ font-size: 10.5px !important; }}
-  /* Floating centered dock on Laptop & Desktop */
+  .vnews-title {{ font-size: 11.5px !important; }}
+  .vnews-desc {{ font-size: 10px !important; }}
   div[data-testid="stHorizontalBlock"]:has(.nav-pin) {{
-    max-width: 480px !important;
+    max-width: 460px !important;
     left: 50% !important;
     right: auto !important;
     transform: translateX(-50%) !important;
     bottom: 10px !important;
     border-radius: 14px !important;
     border: 1px solid #26334d !important;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55) !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65) !important;
     padding: 6px 8px !important;
   }}
 }}
 
-/* ================= DESKTOP BREAKPOINT (1280px+) ================= */
+/* ================= WIDE DESKTOP (1280px+) ================= */
 @media (min-width: 1280px) {{
   .block-container {{
-    max-width: 1460px !important;
-    padding: 0.75rem 1.8rem 5.4rem !important;
+    max-width: 1520px !important;
+    padding: 0.65rem 1.8rem 5.0rem !important;
   }}
-  .vnews-card {{
-    flex: 1 1 0 !important;
-    min-width: 220px !important;
-  }}
-  .vl {{ font-size: 21px !important; }}
-  .vl-sm {{ font-size: 15.5px !important; }}
-  .oi-tbl {{ font-size: 12px !important; }}
+  .vl {{ font-size: 20px !important; }}
+  .vl-sm {{ font-size: 15px !important; }}
+  .oi-tbl {{ font-size: 11.5px !important; }}
   div[data-testid="stHorizontalBlock"]:has(.nav-pin) {{
-    max-width: 540px !important;
+    max-width: 520px !important;
   }}
 }}
 </style>""", unsafe_allow_html=True)
@@ -1032,7 +1028,7 @@ def pick_strike(sym, spot, side):
     atm = int(round(float(spot) / step) * step)
     return f"{atm} PE" if side == "BUY PE" else f"{atm} CE"
 
-@st.cache_data(ttl=3)
+@st.cache_data(ttl=2)
 def fetch(sym, per, itv):
     try:
         df = yf.download(sym, period=per, interval=itv, progress=False, auto_adjust=False)
@@ -1142,7 +1138,7 @@ def fetch_expiries(ikey):
             "https://api.upstox.com/v2/option/contract",
             params={"instrument_key": ikey},
             headers=hdr,
-            timeout=12,
+            timeout=10,
         )
         if r.status_code != 200:
             return [], f"Upstox Error {r.status_code}"
@@ -1154,7 +1150,7 @@ def fetch_expiries(ikey):
     except Exception as e:
         return [], f"Expiry fetch error: {e}"
 
-@st.cache_data(ttl=10)
+@st.cache_data(ttl=1)
 def fetch_oi(ikey, exp_date):
     if not UP_TOK:
         return pd.DataFrame(), 0.0, "", "Token missing"
@@ -1164,7 +1160,7 @@ def fetch_oi(ikey, exp_date):
             "https://api.upstox.com/v2/option/chain",
             params={"instrument_key": ikey, "expiry_date": exp_date},
             headers=hdr,
-            timeout=12,
+            timeout=8,
         )
         if r.status_code != 200:
             return pd.DataFrame(), 0.0, "", f"Upstox Error {r.status_code}"
@@ -1185,12 +1181,39 @@ def fetch_oi(ikey, exp_date):
                 "Strike": float(x["strike_price"]),
                 "CE OI": co,
                 "CE Chg": co - cp,
+                "CE LTP": float(cm.get("ltp") or 0),
+                "PE LTP": float(pm.get("ltp") or 0),
                 "PE Chg": po - pp,
                 "PE OI": po,
             })
         return pd.DataFrame(recs).sort_values("Strike").reset_index(drop=True), spot, exp_lbl, ""
     except Exception as e:
         return pd.DataFrame(), 0.0, "", f"Connection Error: {e}"
+
+def get_upstox_live_bundle(pick):
+    """Returns (spot, df_oi, expiry_str) for Upstox-supported Indian indices."""
+    if not UP_TOK or pick not in UP_IDX:
+        return 0.0, pd.DataFrame(), ""
+    ikey, _, _ = UP_IDX[pick]
+    exps, _ = fetch_expiries(ikey)
+    if not exps:
+        return 0.0, pd.DataFrame(), ""
+    exp_use = exps[0]
+    df_oi, spot, exp_lbl, err = fetch_oi(ikey, exp_use)
+    if err or df_oi.empty:
+        return 0.0, pd.DataFrame(), ""
+    return spot, df_oi, exp_lbl
+
+def get_strike_ltp(df_oi, strike_val, side):
+    if df_oi.empty or not strike_val:
+        return 0.0
+    col = "CE LTP" if side == "BUY CE" else "PE LTP"
+    if col not in df_oi.columns:
+        return 0.0
+    row = df_oi[df_oi["Strike"] == float(strike_val)]
+    if row.empty:
+        return 0.0
+    return round(float(row[col].iloc[0]), 2)
 
 def analyze_price_action(df, intra=True):
     if df.empty or len(df) < 15:
@@ -1259,7 +1282,19 @@ def live_duration(entry_dt_str):
     except Exception:
         return "Running"
 
-def floating_pnl(trade, cur_spot):
+def floating_pnl(trade, cur_spot, cur_opt_ltp=0.0):
+    lot_qty = LOT_SIZE.get(trade.get("symbol", ""), 1) * int(trade.get("lot", 1))
+    entry_ltp = float(trade.get("entry_ltp") or 0)
+
+    # 100% Real Option LTP P&L when entered with real Upstox premium
+    if entry_ltp > 0 and cur_opt_ltp > 0:
+        pts = round(float(cur_opt_ltp) - entry_ltp, 2)
+        if abs(pts) < 0.01:
+            pts = 0.0
+        gross, tax, net = calc_tax_net(pts * lot_qty)
+        return pts, gross, tax, net
+
+    # Fallback for non-option assets (Stocks / Forex / Crypto / Metals)
     entry = round(float(trade.get("entry") or 0), 2)
     live = round(float(cur_spot or entry), 2)
     if entry <= 0:
@@ -1268,12 +1303,11 @@ def floating_pnl(trade, cur_spot):
     pts = round((live - entry) if side == "BUY CE" else (entry - live), 2)
     if abs(pts) < 0.01:
         pts = 0.0
-    lot_qty = LOT_SIZE.get(trade.get("symbol", ""), 1) * int(trade.get("lot", 1))
     delta_proxy = 0.50 if trade.get("symbol") in LOT_SIZE else 1.0
     gross, tax, net = calc_tax_net(pts * lot_qty * delta_proxy)
     return pts, gross, tax, net
 
-def create_trade(asset_name, sym, side, spot_price, lot_cnt=1, setup_tag="Support S/R"):
+def create_trade(asset_name, sym, side, spot_price, lot_cnt=1, setup_tag="Support S/R", opt_ltp=0.0, strike_val=0, expiry_str=""):
     now_dt = datetime.now(IST)
     entry_px = round(float(spot_price), 2)
     strike = pick_strike(sym, entry_px, side)
@@ -1288,11 +1322,15 @@ def create_trade(asset_name, sym, side, spot_price, lot_cnt=1, setup_tag="Suppor
         "asset": asset_name,
         "symbol": sym,
         "strike": strike,
+        "strike_val": int(strike_val) if strike_val else 0,
+        "expiry": expiry_str,
         "side": side,
         "lot": int(lot_cnt),
         "setup": setup_tag,
         "entry": entry_px,
+        "entry_ltp": round(float(opt_ltp), 2) if opt_ltp else 0.0,
         "exit": "-",
+        "exit_ltp": "-",
         "status": "OPEN",
         "gross_pnl": 0.0,
         "tax_rs": 0.0,
@@ -1301,14 +1339,16 @@ def create_trade(asset_name, sym, side, spot_price, lot_cnt=1, setup_tag="Suppor
     st.session_state["trades"].append(trade)
     save_history()
 
-def exit_trade(tid, cur_spot):
+def exit_trade(tid, cur_spot, cur_opt_ltp=0.0):
     now_dt = datetime.now(IST)
     for t in st.session_state["trades"]:
         if t["id"] == tid and t["status"] == "OPEN":
             live_px = round(float(cur_spot), 2) if cur_spot else t["entry"]
-            _, gross, tax, net = floating_pnl(t, live_px)
+            _, gross, tax, net = floating_pnl(t, live_px, cur_opt_ltp)
             t["exit_time"] = now_dt.strftime("%H:%M:%S")
             t["exit"] = live_px
+            if cur_opt_ltp > 0:
+                t["exit_ltp"] = round(float(cur_opt_ltp), 2)
             t["duration"] = live_duration(t.get("entry_dt", ""))
             t["status"] = "EXITED"
             t["gross_pnl"] = gross
@@ -1324,7 +1364,7 @@ def run_live_section(fn, ref_sec):
         fn()
 
 def _verified_news_body(folder, pick, symbol):
-    nh1, nh2 = st.columns([5.2, 0.9])
+    nh1, nh2 = st.columns([5.2, 0.7])
     with nh1:
         now_t = datetime.now(IST).strftime("%H:%M:%S")
         st.markdown(
@@ -1368,7 +1408,7 @@ def render_verified_news(folder, pick, symbol):
         _verified_news_body(folder, pick, symbol)
 
 def render_live_chart(df, p, symbol, pp=None):
-    cdf = df.tail(45).copy()
+    cdf = df.tail(55).copy()
     if cdf.empty:
         return
     is_intra = len(cdf) > 1 and (cdf.index[-1] - cdf.index[0]).days < 5
@@ -1410,20 +1450,20 @@ def render_live_chart(df, p, symbol, pp=None):
         showarrow=False,
         xanchor="right",
         yanchor="bottom",
-        font=dict(color=last_clr, size=9.5, family="Inter"),
-        bgcolor="rgba(17,24,39,0.88)",
+        font=dict(color=last_clr, size=10, family="Inter"),
+        bgcolor="rgba(13,19,32,0.90)",
         bordercolor=last_clr,
         borderwidth=1,
         borderpad=2,
     )
     fig.update_layout(
-        height=175,
-        margin=dict(l=2, r=2, t=4, b=4),
-        paper_bgcolor="#111827",
-        plot_bgcolor="#111827",
+        height=275,
+        margin=dict(l=4, r=4, t=6, b=4),
+        paper_bgcolor="#0d1320",
+        plot_bgcolor="#0d1320",
         font=dict(color="#94a3b8", size=9.5),
-        xaxis=dict(rangeslider=dict(visible=False), showgrid=False, nticks=6),
-        yaxis=dict(side="right", showgrid=True, gridcolor="#1f2937"),
+        xaxis=dict(rangeslider=dict(visible=False), showgrid=False, nticks=7),
+        yaxis=dict(side="right", showgrid=True, gridcolor="#1a2234"),
         showlegend=False,
     )
     st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
@@ -1443,8 +1483,8 @@ def render_tv_chart(symbol, exec_tf):
     cid = "tv_" + re.sub(r"[^a-zA-Z0-9]", "_", f"{tv_sym}_{itv}")
 
     html_code = f"""
-    <div class="tradingview-widget-container" style="height:195px;width:100%;border-radius:9px;overflow:hidden;border:1px solid #1f2937;">
-      <div id="{cid}" style="height:195px;width:100%;"></div>
+    <div class="tradingview-widget-container" style="height:290px;width:100%;border-radius:10px;overflow:hidden;border:1px solid #1e293b;">
+      <div id="{cid}" style="height:290px;width:100%;"></div>
       <script src="https://s3.tradingview.com/tv.js"></script>
       <script>
         new TradingView.widget({{
@@ -1455,8 +1495,8 @@ def render_tv_chart(symbol, exec_tf):
           "theme": "dark",
           "style": "1",
           "locale": "en",
-          "backgroundColor": "#111827",
-          "gridColor": "#1f2937",
+          "backgroundColor": "#0d1320",
+          "gridColor": "#1a2234",
           "hide_top_toolbar": true,
           "hide_legend": false,
           "save_image": false,
@@ -1465,10 +1505,10 @@ def render_tv_chart(symbol, exec_tf):
       </script>
     </div>
     """
-    components.html(html_code, height=199)
+    components.html(html_code, height=294)
 
 def render_pct_move_panel(df):
-    cdf = df.tail(40).copy()
+    cdf = df.tail(45).copy()
     if len(cdf) < 3:
         return
     is_intra = (cdf.index[-1] - cdf.index[0]).days < 5
@@ -1510,7 +1550,7 @@ def render_pct_move_panel(df):
             x=x_lbl,
             y=avg_pct,
             mode="lines",
-            line=dict(color="#facc15", width=1.5, shape="spline", smoothing=1.1),
+            line=dict(color="#facc15", width=1.6, shape="spline", smoothing=1.1),
             hoverinfo="skip",
             name="Avg Line",
         )
@@ -1537,8 +1577,8 @@ def render_pct_move_panel(df):
             text=f"{s_val:+.2f}%",
             showarrow=False,
             yshift=9,
-            font=dict(color="#e2e8f0", size=8, family="Inter"),
-            bgcolor="rgba(15, 23, 42, 0.90)",
+            font=dict(color="#e2e8f0", size=8.5, family="Inter"),
+            bgcolor="rgba(13, 19, 32, 0.92)",
             bordercolor="#334155",
             borderwidth=1,
             borderpad=2,
@@ -1546,13 +1586,13 @@ def render_pct_move_panel(df):
 
     y_max = max(float(abs_pct.max()) * 1.48, 0.15)
     fig.update_layout(
-        height=100,
-        margin=dict(l=2, r=2, t=6, b=4),
-        paper_bgcolor="#0d1321",
-        plot_bgcolor="#0d1321",
+        height=115,
+        margin=dict(l=4, r=4, t=6, b=4),
+        paper_bgcolor="#0a0f1a",
+        plot_bgcolor="#0a0f1a",
         showlegend=False,
         bargap=0.18,
-        xaxis=dict(showgrid=False, nticks=6, tickfont=dict(color="#64748b", size=8.5)),
+        xaxis=dict(showgrid=False, nticks=7, tickfont=dict(color="#64748b", size=8.5)),
         yaxis=dict(
             side="right",
             showgrid=True,
@@ -1582,14 +1622,14 @@ def render_candle_tape(df):
         pc = float(pct_s.iloc[i])
         clr = "#00d09c" if pc >= 0 else "#ff7b5f"
         bg = "rgba(0,208,156,0.12)" if pc >= 0 else "rgba(235,91,60,0.12)"
-        bdr = "rgba(0,208,156,0.5)" if is_last and pc >= 0 else ("rgba(235,91,60,0.5)" if is_last else "#1f2937")
+        bdr = "rgba(0,208,156,0.5)" if is_last and pc >= 0 else ("rgba(235,91,60,0.5)" if is_last else "#1e293b")
         cells.append(
             f'<div style="background:{bg};border:1px solid {bdr};border-radius:7px;padding:4px 2px;text-align:center;line-height:1.25;">'
             f'<div style="font-size:8.5px;color:#94a3b8;font-weight:700;">{t_lbl}</div>'
             f'<div style="font-size:10px;color:{clr};font-weight:800;margin-top:1px;">{pc:+.2f}%</div></div>'
         )
     st.markdown(
-        f'<div style="display:grid;grid-template-columns:repeat({tail_n},1fr);gap:4px;margin:4px 0 6px 0;">'
+        f'<div style="display:grid;grid-template-columns:repeat({tail_n},1fr);gap:4px;margin:4px 0 4px 0;">'
         + "".join(cells)
         + "</div>",
         unsafe_allow_html=True,
@@ -1598,6 +1638,21 @@ def render_candle_tape(df):
 def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
     per = "5d" if exec_tf in ("1m", "5m") else ("1mo" if exec_tf == "15m" else "6mo")
     df = fetch(symbol, per, exec_tf)
+    if df.empty or len(df) < 15:
+        st.error(f"{symbol} ({exec_tf}) ka data abhi unavailable hai.")
+        return
+
+    # Real-time Upstox Live Spot & Real Option Chain LTP for Indian Indices
+    up_spot, df_oi, up_exp = get_upstox_live_bundle(pick) if folder == "India" else (0.0, pd.DataFrame(), "")
+    feed_tag = ""
+    if up_spot > 0:
+        df = df.copy()
+        last_idx = df.index[-1]
+        df.at[last_idx, "Close"] = up_spot
+        df.at[last_idx, "High"] = max(float(df.at[last_idx, "High"]), up_spot)
+        df.at[last_idx, "Low"] = min(float(df.at[last_idx, "Low"]), up_spot)
+        feed_tag = '<span class="mkt-live">UPSTOX REAL</span>'
+
     cur = analyze_price_action(df, exec_tf != "1d")
     if not cur:
         st.error(f"{symbol} ({exec_tf}) ka data abhi unavailable hai.")
@@ -1614,12 +1669,6 @@ def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
         r3, s3 = pdh + 2 * (pp - pdl), pdl - 2 * (pdh - pp)
 
     p, atr, fib = cur["p"], cur["atr"], cur["fib"]
-
-    if folder == "India":
-        render_live_chart(df, p, symbol, pp)
-
-    render_pct_move_panel(df)
-    render_candle_tape(df)
 
     sup_pairs = [(lbl, v) for lbl, v in (
         ("S1", s1), ("S2", s2), ("S3", s3), ("PDL", pdl),
@@ -1661,9 +1710,18 @@ def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
     ce_strike = pick_strike(symbol, p, "BUY CE")
     pe_strike = pick_strike(symbol, p, "BUY PE")
 
+    atm_val = int(round(float(p) / STEPS[symbol]) * STEPS[symbol]) if symbol in STEPS else 0
+    ce_ltp = get_strike_ltp(df_oi, atm_val, "BUY CE")
+    pe_ltp = get_strike_ltp(df_oi, atm_val, "BUY PE")
+
+    ce_sub = f"Strike: {ce_strike} · LTP <b>₹{ce_ltp:.2f}</b>" if ce_ltp > 0 else f"Strike: {ce_strike}"
+    pe_sub = f"Strike: {pe_strike} · LTP <b>₹{pe_ltp:.2f}</b>" if pe_ltp > 0 else f"Strike: {pe_strike}"
+    ce_btn_lbl = f"🟢 {ce_strike} · ₹{ce_ltp:.1f}" if ce_ltp > 0 else f"🟢 {ce_strike}"
+    pe_btn_lbl = f"🔴 {pe_strike} · ₹{pe_ltp:.1f}" if pe_ltp > 0 else f"🔴 {pe_strike}"
+
     now_s = datetime.now(IST).strftime("%H:%M:%S IST")
     tv_s = TV_MAP.get(symbol, ("NSE:" + symbol.replace(".NS", "") if symbol.endswith(".NS") else ""))
-    tv_lnk = f'<a href="https://www.tradingview.com/chart/?symbol={tv_s}" target="_blank">Chart ↗</a>' if tv_s else '<a href="https://www.tradingview.com/chart/" target="_blank">TV ↗</a>'
+    tv_lnk = f'<a href="https://www.tradingview.com/chart/?symbol={tv_s}" target="_blank">TradingView ↗</a>' if tv_s else '<a href="https://www.tradingview.com/chart/" target="_blank">TV ↗</a>'
     dot = '<span class="pulse"></span>' if ref_sec else ""
     if folder in ("India", "Indian Forex"):
         mkt_badge = '<span class="mkt-live">LIVE</span>' if is_india_market_open() else '<span class="mkt-off">CLOSED</span>'
@@ -1671,50 +1729,59 @@ def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
         mkt_badge = '<span class="mkt-live">24H</span>'
 
     badge_h = asset_badge_html(pick, folder)
-    st.markdown(f'<div class="bar"><span>{dot}{badge_h} · {exec_tf} · {now_s}{mkt_badge}</span>{tv_lnk}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="bar"><span>{dot}{badge_h} · {exec_tf} · {now_s}{mkt_badge}{feed_tag}</span>{tv_lnk}</div>', unsafe_allow_html=True)
 
-    chg_clr = "#00d09c" if cur["chg"] >= 0 else "#ff7b5f"
-    # Responsive g2-4: 2x2 on Phone, 4-in-1 row on Laptop & Desktop
-    st.markdown(
-        f'<div class="g2-4">'
-        f'<div class="cd"><div class="lb">Spot ({exec_tf})</div><div class="vl">{fp(p, symbol)}</div><div class="sb"><span style="color:{chg_clr};font-weight:700">{cur["chg"]:+.2f}%</span> · H:{fp(cur["dh"], symbol)} L:{fp(cur["dl"], symbol)}</div></div>'
-        f'<div class="cd"><div class="lb">Setup · {near_note}</div><div class="vl-sm"><span class="{zone_cls}">{zone_txt}</span></div><div class="sb">{cur["candle"]}</div></div>'
-        f'<div class="cd"><div class="lb">CE Target (1:1.5 / 1:2)</div><div class="vl-sm" style="color:#00d09c">{fp(ce_t1, symbol)} / {fp(ce_t2, symbol)}</div><div class="sb">Strike: {ce_strike}</div></div>'
-        f'<div class="cd"><div class="lb">PE Target (1:1.5 / 1:2)</div><div class="vl-sm" style="color:#ff7b5f">{fp(pe_t1, symbol)} / {fp(pe_t2, symbol)}</div><div class="sb">Strike: {pe_strike}</div></div></div>',
-        unsafe_allow_html=True,
-    )
+    c_left, c_right = st.columns([1.65, 1.0])
 
-    setup_tag = st.session_state.get("sel_setup", "Support S/R")
-    e1, e2, e3 = st.columns([1.15, 1.15, 0.7])
-    with e1:
-        st.markdown('<span class="row-3e"></span><span class="btn-ce"></span>', unsafe_allow_html=True)
-        if st.button(f"🟢 {ce_strike}", key="btn_enter_ce", use_container_width=True):
-            create_trade(pick, symbol, "BUY CE", p, st.session_state["sel_lot"], setup_tag)
-            st.toast(f"Entered {pick} {ce_strike}")
-            safe_rerun_app()
-    with e2:
-        st.markdown('<span class="btn-pe"></span>', unsafe_allow_html=True)
-        if st.button(f"🔴 {pe_strike}", key="btn_enter_pe", use_container_width=True):
-            create_trade(pick, symbol, "BUY PE", p, st.session_state["sel_lot"], setup_tag)
-            st.toast(f"Entered {pick} {pe_strike}")
-            safe_rerun_app()
-    with e3:
-        st.selectbox("Lot", [1, 2, 3, 4, 5, 10, 15, 20], key="sel_lot", label_visibility="collapsed")
+    with c_left:
+        if folder == "India":
+            render_live_chart(df, p, symbol, pp)
+        render_pct_move_panel(df)
+        render_candle_tape(df)
 
-    fib_html = ""
-    for fk in ("0.236", "0.382", "0.500", "0.618", "0.786"):
-        cls = "lf-hit" if abs(p - fib[fk]) <= tol else "lf"
-        fib_html += f'<div class="lv {cls}">{fk}<br>{fp(fib[fk], symbol)}</div>'
+    with c_right:
+        chg_clr = "#00d09c" if cur["chg"] >= 0 else "#ff7b5f"
+        st.markdown(
+            f'<div class="g2">'
+            f'<div class="cd"><div class="lb">Spot ({exec_tf})</div><div class="vl">{fp(p, symbol)}</div><div class="sb"><span style="color:{chg_clr};font-weight:700">{cur["chg"]:+.2f}%</span> · H:{fp(cur["dh"], symbol)} L:{fp(cur["dl"], symbol)}</div></div>'
+            f'<div class="cd"><div class="lb">Setup · {near_note}</div><div class="vl-sm"><span class="{zone_cls}">{zone_txt}</span></div><div class="sb">{cur["candle"]}</div></div></div>'
+            f'<div class="g2">'
+            f'<div class="cd"><div class="lb">CE Target (1:1.5 / 1:2)</div><div class="vl-sm" style="color:#00d09c">{fp(ce_t1, symbol)} / {fp(ce_t2, symbol)}</div><div class="sb">{ce_sub}</div></div>'
+            f'<div class="cd"><div class="lb">PE Target (1:1.5 / 1:2)</div><div class="vl-sm" style="color:#ff7b5f">{fp(pe_t1, symbol)} / {fp(pe_t2, symbol)}</div><div class="sb">{pe_sub}</div></div></div>',
+            unsafe_allow_html=True,
+        )
 
-    st.markdown(
-        f'<div class="sec-h">Pivot Support & Resistance</div>'
-        f'<div class="g3"><div class="lv lr">R1<br>{fp(r1, symbol)}</div><div class="lv lr">R2<br>{fp(r2, symbol)}</div><div class="lv lr">R3<br>{fp(r3, symbol)}</div></div>'
-        f'<div class="lv lp">Pivot: {fp(pp, symbol)} &nbsp;|&nbsp; PDH: {fp(pdh, symbol)} &nbsp;|&nbsp; PDL: {fp(pdl, symbol)}</div>'
-        f'<div class="g3"><div class="lv ls">S1<br>{fp(s1, symbol)}</div><div class="lv ls">S2<br>{fp(s2, symbol)}</div><div class="lv ls">S3<br>{fp(s3, symbol)}</div></div>'
-        f'<div class="sec-h">Fibonacci (Swing {fp(cur["sw_l"], symbol)} – {fp(cur["sw_h"], symbol)})</div>'
-        f'<div class="g5">{fib_html}</div>',
-        unsafe_allow_html=True,
-    )
+        setup_tag = st.session_state.get("sel_setup", "Support S/R")
+        e1, e2, e3 = st.columns([1.15, 1.15, 0.65])
+        with e1:
+            st.markdown('<span class="row-3e"></span><span class="btn-ce"></span>', unsafe_allow_html=True)
+            if st.button(ce_btn_lbl, key="btn_enter_ce", use_container_width=True):
+                create_trade(pick, symbol, "BUY CE", p, st.session_state["sel_lot"], setup_tag, ce_ltp, atm_val, up_exp)
+                st.toast(f"Entered {pick} {ce_strike}" + (f" @ ₹{ce_ltp:.2f}" if ce_ltp > 0 else ""))
+                safe_rerun_app()
+        with e2:
+            st.markdown('<span class="btn-pe"></span>', unsafe_allow_html=True)
+            if st.button(pe_btn_lbl, key="btn_enter_pe", use_container_width=True):
+                create_trade(pick, symbol, "BUY PE", p, st.session_state["sel_lot"], setup_tag, pe_ltp, atm_val, up_exp)
+                st.toast(f"Entered {pick} {pe_strike}" + (f" @ ₹{pe_ltp:.2f}" if pe_ltp > 0 else ""))
+                safe_rerun_app()
+        with e3:
+            st.selectbox("Lot", [1, 2, 3, 4, 5, 10, 15, 20], key="sel_lot", label_visibility="collapsed")
+
+        fib_html = ""
+        for fk in ("0.236", "0.382", "0.500", "0.618", "0.786"):
+            cls = "lf-hit" if abs(p - fib[fk]) <= tol else "lf"
+            fib_html += f'<div class="lv {cls}">{fk}<br>{fp(fib[fk], symbol)}</div>'
+
+        st.markdown(
+            f'<div class="sec-h">Pivot Support & Resistance</div>'
+            f'<div class="g3"><div class="lv lr">R1<br>{fp(r1, symbol)}</div><div class="lv lr">R2<br>{fp(r2, symbol)}</div><div class="lv lr">R3<br>{fp(r3, symbol)}</div></div>'
+            f'<div class="lv lp">Pivot: {fp(pp, symbol)} &nbsp;|&nbsp; PDH: {fp(pdh, symbol)} &nbsp;|&nbsp; PDL: {fp(pdl, symbol)}</div>'
+            f'<div class="g3"><div class="lv ls">S1<br>{fp(s1, symbol)}</div><div class="lv ls">S2<br>{fp(s2, symbol)}</div><div class="lv ls">S3<br>{fp(s3, symbol)}</div></div>'
+            f'<div class="sec-h">Fibonacci (Swing {fp(cur["sw_l"], symbol)} – {fp(cur["sw_h"], symbol)})</div>'
+            f'<div class="g5">{fib_html}</div>',
+            unsafe_allow_html=True,
+        )
 
 def render_terminal():
     cat_keys = list(FOLDERS.keys())
@@ -1740,7 +1807,7 @@ def render_terminal():
         st.markdown('<span class="row-4t"></span>', unsafe_allow_html=True)
         exec_tf = st.selectbox("TF", ["1m", "5m", "15m", "1h", "1d"], key="sel_tf", label_visibility="collapsed")
     with r2b:
-        ref_opt = st.selectbox("Auto", ["⚡ 5s", "⚡ 15s", "⚡ 30s", "⚡ 60s", "Off"], key="sel_ref", label_visibility="collapsed")
+        ref_opt = st.selectbox("Auto", ["⚡ 1s", "⚡ 2s", "⚡ 5s", "⚡ 15s", "⚡ 30s", "Off"], key="sel_ref", label_visibility="collapsed")
     with r2c:
         st.selectbox("Setup Tag", SETUP_TAGS, key="sel_setup", label_visibility="collapsed")
     with r2d:
@@ -1748,13 +1815,13 @@ def render_terminal():
             st.cache_data.clear()
             safe_rerun_app()
 
-    render_verified_news(folder, pick, symbol)
-
     if folder != "India":
         render_tv_chart(symbol, exec_tf)
 
-    ref_sec = {"⚡ 5s": 5, "⚡ 15s": 15, "⚡ 30s": 30, "⚡ 60s": 60, "Off": 0}[ref_opt]
+    ref_sec = {"⚡ 1s": 1, "⚡ 2s": 2, "⚡ 5s": 5, "⚡ 15s": 15, "⚡ 30s": 30, "Off": 0}[ref_opt]
     run_live_section(lambda: render_terminal_live(folder, pick, symbol, exec_tf, ref_sec), ref_sec)
+
+    render_verified_news(folder, pick, symbol)
 
 def render_oi_live(idx_name, ikey, step, yf_s, exp_val):
     df_oi, spot, exp_lbl, err = fetch_oi(ikey, exp_val)
@@ -1801,7 +1868,6 @@ def render_oi_live(idx_name, ikey, step, yf_s, exp_val):
         v_bdr = "#38bdf8"
 
     now_s = datetime.now(IST).strftime("%H:%M:%S IST")
-    # Responsive g2-4: 2x2 on Phone, 4-in-1 row on Laptop & Desktop
     st.markdown(
         f'<div class="bar"><span><span class="pulse"></span>{asset_badge_html(idx_name, "India")} · {exp_lbl} · Spot <b>{spot:.2f}</b> · {now_s}</span>'
         f'<span style="color:{pcr_clr};font-weight:800">PCR {pcr:.2f} ({pcr_lbl})</span></div>'
@@ -1818,45 +1884,13 @@ def render_oi_live(idx_name, ikey, step, yf_s, exp_val):
         unsafe_allow_html=True,
     )
 
-    near_df = df_oi[(df_oi["Strike"] >= atm - 5 * step) & (df_oi["Strike"] <= atm + 5 * step)].copy()
-    if not near_df.empty:
-        rows_h = []
-        for _, r in near_df.iterrows():
-            stk = float(r["Strike"])
-            co, cc = float(r["CE OI"]), float(r["CE Chg"])
-            po, pc = float(r["PE OI"]), float(r["PE Chg"])
-            is_atm = abs(stk - atm) < 1e-6
-            if co > po * 1.25:
-                st_b = '<span class="pill-str-r">Strong Res</span>' if cc >= 0 else '<span class="pill-wk-r">Weak Res</span>'
-            elif po > co * 1.25:
-                st_b = '<span class="pill-str-s">Strong Sup</span>' if pc >= 0 else '<span class="pill-wk-s">Weak Sup</span>'
-            else:
-                st_b = '<span class="pill-neu">Battle Zone</span>'
-            cc_clr = "#ff7b5f" if cc >= 0 else "#facc15"
-            pc_clr = "#00d09c" if pc >= 0 else "#facc15"
-            tr_cls = ' class="oi-atm"' if is_atm else ""
-            atm_tag = " ★" if is_atm else ""
-            rows_h.append(
-                f'<tr{tr_cls}>'
-                f'<td><b>{stk:.0f}{atm_tag}</b></td>'
-                f'<td>{fmt_lakh(co)} <span style="color:{cc_clr}">({fmt_lakh(cc, True)})</span></td>'
-                f'<td>{fmt_lakh(po)} <span style="color:{pc_clr}">({fmt_lakh(pc, True)})</span></td>'
-                f'<td>{st_b}</td></tr>'
-            )
-        st.markdown(
-            '<div class="sec-h">Live S&R Strength (ATM ±5 Strikes)</div>'
-            '<table class="oi-tbl"><thead><tr><th>Strike</th><th>Call OI (Chg)</th><th>Put OI (Chg)</th><th>S&R Status</th></tr></thead>'
-            f'<tbody>{"".join(rows_h)}</tbody></table>',
-            unsafe_allow_html=True,
-        )
-
     sub = df_oi[(df_oi["Strike"] >= atm - 8 * step) & (df_oi["Strike"] <= atm + 8 * step)]
     if sub.empty:
         sub = df_oi
 
-    # Side-by-side on Laptop/Desktop, stacked automatically on Phone
-    c_oi1, c_oi2 = st.columns(2)
-    with c_oi1:
+    oi_left, oi_right = st.columns([1.35, 1.0])
+
+    with oi_left:
         f1 = go.Figure([
             go.Bar(name="Call OI", x=sub["Strike"], y=sub["CE OI"] / 1e5, marker_color="#eb5b3c"),
             go.Bar(name="Put OI", x=sub["Strike"], y=sub["PE OI"] / 1e5, marker_color="#00d09c"),
@@ -1865,16 +1899,15 @@ def render_oi_live(idx_name, ikey, step, yf_s, exp_val):
         f1.update_layout(
             barmode="group",
             title=dict(text="Total Open Interest (Lakhs)", font=dict(size=11)),
-            height=215,
+            height=210,
             margin=dict(l=4, r=4, t=28, b=4),
-            paper_bgcolor="#111827",
-            plot_bgcolor="#111827",
+            paper_bgcolor="#0d1320",
+            plot_bgcolor="#0d1320",
             font=dict(color="#e2e8f0", size=9.5),
             legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
         )
         st.plotly_chart(f1, use_container_width=True, config={"displayModeBar": False})
 
-    with c_oi2:
         f2 = go.Figure([
             go.Bar(name="Call Chg", x=sub["Strike"], y=sub["CE Chg"] / 1e5, marker_color="#ff7b5f"),
             go.Bar(name="Put Chg", x=sub["Strike"], y=sub["PE Chg"] / 1e5, marker_color="#34d399"),
@@ -1884,14 +1917,47 @@ def render_oi_live(idx_name, ikey, step, yf_s, exp_val):
         f2.update_layout(
             barmode="group",
             title=dict(text="Live OI Change / Δ OI (Lakhs)", font=dict(size=11)),
-            height=215,
+            height=205,
             margin=dict(l=4, r=4, t=28, b=4),
-            paper_bgcolor="#111827",
-            plot_bgcolor="#111827",
+            paper_bgcolor="#0d1320",
+            plot_bgcolor="#0d1320",
             font=dict(color="#e2e8f0", size=9.5),
             legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
         )
         st.plotly_chart(f2, use_container_width=True, config={"displayModeBar": False})
+
+    with oi_right:
+        near_df = df_oi[(df_oi["Strike"] >= atm - 5 * step) & (df_oi["Strike"] <= atm + 5 * step)].copy()
+        if not near_df.empty:
+            rows_h = []
+            for _, r in near_df.iterrows():
+                stk = float(r["Strike"])
+                co, cc = float(r["CE OI"]), float(r["CE Chg"])
+                po, pc = float(r["PE OI"]), float(r["PE Chg"])
+                is_atm = abs(stk - atm) < 1e-6
+                if co > po * 1.25:
+                    st_b = '<span class="pill-str-r">Strong Res</span>' if cc >= 0 else '<span class="pill-wk-r">Weak Res</span>'
+                elif po > co * 1.25:
+                    st_b = '<span class="pill-str-s">Strong Sup</span>' if pc >= 0 else '<span class="pill-wk-s">Weak Sup</span>'
+                else:
+                    st_b = '<span class="pill-neu">Battle Zone</span>'
+                cc_clr = "#ff7b5f" if cc >= 0 else "#facc15"
+                pc_clr = "#00d09c" if pc >= 0 else "#facc15"
+                tr_cls = ' class="oi-atm"' if is_atm else ""
+                atm_tag = " ★" if is_atm else ""
+                rows_h.append(
+                    f'<tr{tr_cls}>'
+                    f'<td><b>{stk:.0f}{atm_tag}</b></td>'
+                    f'<td>{fmt_lakh(co)} <span style="color:{cc_clr}">({fmt_lakh(cc, True)})</span></td>'
+                    f'<td>{fmt_lakh(po)} <span style="color:{pc_clr}">({fmt_lakh(pc, True)})</span></td>'
+                    f'<td>{st_b}</td></tr>'
+                )
+            st.markdown(
+                '<div class="sec-h">Live S&R Strength (ATM ±5 Strikes)</div>'
+                '<table class="oi-tbl"><thead><tr><th>Strike</th><th>Call OI (Chg)</th><th>Put OI (Chg)</th><th>S&R Status</th></tr></thead>'
+                f'<tbody>{"".join(rows_h)}</tbody></table>',
+                unsafe_allow_html=True,
+            )
 
 def render_oi():
     if not UP_TOK:
@@ -1928,7 +1994,7 @@ def render_oi():
         st.info("Expiry date (YYYY-MM-DD) enter karein.")
         st.stop()
 
-    run_live_section(lambda: render_oi_live(idx_name, ikey, step, yf_s, exp_val), 15)
+    run_live_section(lambda: render_oi_live(idx_name, ikey, step, yf_s, exp_val), 2)
 
 def render_journal_live():
     all_t = st.session_state["trades"]
@@ -1936,16 +2002,39 @@ def render_journal_live():
     closed_t = [t for t in all_t if t.get("status") != "OPEN"]
 
     spots = {}
+    opt_chains = {}
     for t in open_t:
+        asset = t.get("asset", "")
         sym = t.get("symbol", "")
+        exp = t.get("expiry", "")
+        if asset in UP_IDX and UP_TOK:
+            cache_k = (asset, exp)
+            if cache_k not in opt_chains:
+                ikey = UP_IDX[asset][0]
+                if not exp:
+                    exps, _ = fetch_expiries(ikey)
+                    exp = exps[0] if exps else ""
+                if exp:
+                    df_c, sp_c, _, err_c = fetch_oi(ikey, exp)
+                    if not err_c and not df_c.empty:
+                        opt_chains[cache_k] = df_c
+                        if sp_c > 0:
+                            spots[sym] = round(sp_c, 2)
         if sym and sym not in spots:
             df_tmp = fetch(sym, "2d", "5m")
             if not df_tmp.empty:
                 spots[sym] = round(float(df_tmp["Close"].iloc[-1]), 2)
 
     live_net_sum = live_tax_sum = 0.0
+    live_ltps = {}
     for t in open_t:
-        _, _, tx, nt = floating_pnl(t, spots.get(t["symbol"], t["entry"]))
+        asset = t.get("asset", "")
+        exp = t.get("expiry", "")
+        stk_v = t.get("strike_val", 0)
+        df_c = opt_chains.get((asset, exp), pd.DataFrame())
+        cur_ltp = get_strike_ltp(df_c, stk_v, t.get("side", "BUY CE")) if (stk_v and not df_c.empty) else 0.0
+        live_ltps[t["id"]] = cur_ltp
+        _, _, tx, nt = floating_pnl(t, spots.get(t["symbol"], t["entry"]), cur_ltp)
         live_tax_sum += tx
         live_net_sum += nt
 
@@ -1956,7 +2045,6 @@ def render_journal_live():
     wins = sum(1 for t in closed_t if float(t.get("net_pnl", t.get("pnl", 0))) > 0)
     win_rate = (wins / len(closed_t) * 100) if closed_t else 0.0
 
-    # Responsive g2-4: 2x2 on Phone, 4-in-1 row on Laptop & Desktop
     st.markdown(
         f'<div class="g2-4">'
         f'<div class="cd"><div class="lb">Total Net P&L (After 20% Tax)</div><div class="vl" style="color:{"#00d09c" if total_net >= 0 else "#ff7b5f"}">{fmt_rs(total_net)}</div><div class="sb">Closed: {fmt_rs(closed_net_sum)}</div></div>'
@@ -1970,15 +2058,20 @@ def render_journal_live():
     if open_t:
         for lt in reversed(open_t):
             cur_sp = spots.get(lt["symbol"], lt["entry"])
-            pts, g_pnl, tx_rs, n_pnl = floating_pnl(lt, cur_sp)
+            cur_ltp = live_ltps.get(lt["id"], 0.0)
+            pts, g_pnl, tx_rs, n_pnl = floating_pnl(lt, cur_sp, cur_ltp)
             dur = live_duration(lt.get("entry_dt", ""))
             clr = "#00d09c" if n_pnl >= 0 else "#ff7b5f"
             tag_h = f'<span class="tag">{lt.get("setup", "")}</span>' if lt.get("setup") else ""
+            if float(lt.get("entry_ltp") or 0) > 0 and cur_ltp > 0:
+                px_line = f'LTP ₹{lt["entry_ltp"]:.2f} → Live ₹{cur_ltp:.2f} ({pts:+.2f} pts) · Lot {lt["lot"]}'
+            else:
+                px_line = f'Spot {lt["entry"]:.2f} → Live {cur_sp:.2f} ({pts:+.2f} pts) · Lot {lt["lot"]}'
             st.markdown(
                 f'<div class="t-card">'
                 f'<div class="t-top"><span class="t-title">#{lt["id"]} {asset_badge_html(lt["asset"])} · {lt.get("strike", lt["side"])}{tag_h}</span>'
                 f'<span class="t-pnl" style="color:{clr}">{fmt_rs(n_pnl)}</span></div>'
-                f'<div class="t-meta">Spot {lt["entry"]:.2f} → Live {cur_sp:.2f} ({pts:+.2f} pts) · Lot {lt["lot"]}<br>'
+                f'<div class="t-meta">{px_line}<br>'
                 f'Gross {fmt_rs(g_pnl)} · Tax -{fmt_rs(tx_rs, signed=False)} · {lt["date"]} {lt["entry_time"]} · Dur {dur}</div></div>',
                 unsafe_allow_html=True,
             )
@@ -1986,14 +2079,14 @@ def render_journal_live():
             with ec:
                 st.markdown('<span class="btn-exit"></span>', unsafe_allow_html=True)
                 if st.button(f"Exit #{lt['id']} ({fmt_rs(n_pnl)})", key=f"ex_{lt['id']}"):
-                    exit_trade(lt["id"], cur_sp)
+                    exit_trade(lt["id"], cur_sp, cur_ltp)
                     st.toast(f"Exited #{lt['id']} @ {fmt_rs(n_pnl)}")
                     safe_rerun_app()
     else:
         st.caption("Abhi koi open trade nahi hai. Desk par Support/Resistance setup dekh kar entry lein.")
 
 def render_journal():
-    h1, h2 = st.columns([4.2, 0.9])
+    h1, h2 = st.columns([4.2, 0.7])
     with h1:
         st.markdown(f'<span class="row-hdr"></span><div class="bar"><span><span class="pulse"></span><b>Trade Dashboard</b> · {datetime.now(IST).strftime("%H:%M:%S IST")}</span><span>20% Tax</span></div>', unsafe_allow_html=True)
     with h2:
@@ -2002,7 +2095,7 @@ def render_journal():
             safe_rerun_app()
 
     has_open = any(t.get("status") == "OPEN" for t in st.session_state["trades"])
-    ref_sec = 15 if has_open else 0
+    ref_sec = 2 if has_open else 0
     run_live_section(render_journal_live, ref_sec)
 
     closed_t = [t for t in st.session_state["trades"] if t.get("status") != "OPEN"]
@@ -2034,19 +2127,24 @@ def render_journal():
                     tax_v = round(float(t.get("tax_rs", 0)), 2)
                     clr = "#00d09c" if net_v >= 0 else "#ff7b5f"
                     tag_h = f'<span class="tag">{t.get("setup", "")}</span>' if t.get("setup") else ""
+                    if float(t.get("entry_ltp") or 0) > 0:
+                        px_h = f'LTP ₹{t["entry_ltp"]} → ₹{t.get("exit_ltp", "-")}'
+                    else:
+                        px_h = f'Spot {t["entry"]} → {t.get("exit", "-")}'
                     st.markdown(
                         f'<div class="t-card">'
                         f'<div class="t-top"><span class="t-title">#{t["id"]} {asset_badge_html(t["asset"])} · {t.get("strike", "SPOT")}{tag_h}</span>'
                         f'<span class="t-pnl" style="color:{clr}">{fmt_rs(net_v)}</span></div>'
                         f'<div class="t-meta">{t["date"]} · {t["entry_time"]} → {t["exit_time"]} ({t["duration"]}) · Lot {t["lot"]}<br>'
-                        f'Spot {t["entry"]} → {t.get("exit", "-")} · Gross {fmt_rs(grs_v)} · Tax {fmt_rs(tax_v, signed=False)} · {t["status"]}</div></div>',
+                        f'{px_h} · Gross {fmt_rs(grs_v)} · Tax {fmt_rs(tax_v, signed=False)} · {t["status"]}</div></div>',
                         unsafe_allow_html=True,
                     )
                     csv_rows.append({
                         "ID": t["id"], "Date": t["date"], "Entry": t["entry_time"], "Exit": t["exit_time"],
                         "Dur": t["duration"], "Asset": t["asset"], "Strike": t.get("strike", "SPOT"),
-                        "Setup": t.get("setup", ""), "Lot": t["lot"], "Spot": t["entry"],
-                        "Exit Spot": t.get("exit", "-"), "Status": t["status"],
+                        "Setup": t.get("setup", ""), "Lot": t["lot"],
+                        "Entry LTP": t.get("entry_ltp", 0), "Exit LTP": t.get("exit_ltp", "-"),
+                        "Spot": t["entry"], "Exit Spot": t.get("exit", "-"), "Status": t["status"],
                         "Gross": grs_v, "Tax 20%": tax_v, "Net PnL": net_v,
                     })
                 buf = io.StringIO()
