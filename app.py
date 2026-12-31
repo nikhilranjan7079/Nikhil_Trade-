@@ -1,8 +1,4 @@
-from __future__ import annotations
-
-from dataclasses import dataclass
-from typing import Any, Callable, Dict, Optional
-import import base64
+import base64
 import csv
 import html
 import io
@@ -1743,155 +1739,380 @@ def render_terminal():
     if not symbol:
         hint = "INFY.NS" if folder == "India" else ("USDINR=X" if folder == "Indian Forex" else ("NZDUSD=X" if folder == "Forex" else ("LINK-USD" if folder == "Crypto" else "GC=F")))
         symbol = st.text_input("Custom Ticker", value=hint, label_visibility="collapsed").strip().upper()
-    
-import streamlit as st
+    if not symbol:
+        st.stop()
 
+    r2a, r2b, r2c, r2d = st.columns([0.9, 1.1, 1.9, 0.55])
+    with r2a:
+        st.markdown('<span class="row-4t"></span>', unsafe_allow_html=True)
+        exec_tf = st.selectbox("TF", ["1m", "5m", "15m", "1h", "1d"], key="sel_tf", label_visibility="collapsed")
+    with r2b:
+        ref_opt = st.selectbox("Auto", ["⚡ 2s", "⚡ 5s", "⚡ 15s", "⚡ 30s", "Off"], key="sel_ref", label_visibility="collapsed")
+    with r2c:
+        st.selectbox("Setup Tag", SETUP_TAGS, key="sel_setup", label_visibility="collapsed")
+    with r2d:
+        if st.button("⟳", key="desk_ref"):
+            st.cache_data.clear()
+            safe_rerun_app()
 
-@dataclass(frozen=True)
-class AssetOIProfile:
-    symbol: str
-    segment: str  # "NSE_FO" | "MCX_FO" | "CRYPTO_PERP" | "SPOT_NO_OI"
-    instrument_key: Optional[str] = None
-    expiry: Optional[str] = None
+    render_verified_news(folder, pick, symbol)
 
+    if folder != "India":
+        render_tv_chart(symbol, exec_tf)
 
-DEFAULT_PROFILES: Dict[str, AssetOIProfile] = {
-    "NIFTY": AssetOIProfile("NIFTY 50", "NSE_FO", "NSE_INDEX|Nifty 50", "CURRENT_WEEKLY"),
-    "BANKNIFTY": AssetOIProfile("BANKNIFTY", "NSE_FO", "NSE_INDEX|Nifty Bank", "CURRENT_MONTHLY"),
-    "GOLDM": AssetOIProfile("MCX GOLDM", "MCX_FO", "MCX_FO|<ACTIVE_GOLDM_KEY>", "05 Feb, 27"),
-    "GOLD": AssetOIProfile("MCX GOLD", "MCX_FO", "MCX_FO|<ACTIVE_GOLD_KEY>", "05 Feb, 27"),
-    "SILVER": AssetOIProfile("MCX SILVER", "MCX_FO", "MCX_FO|<ACTIVE_SILVER_KEY>", "05 Mar, 27"),
-    "CRUDEOIL": AssetOIProfile("MCX CRUDEOIL", "MCX_FO", "MCX_FO|<ACTIVE_CRUDE_KEY>", "JAN"),
-    "XAUUSD": AssetOIProfile("XAU/USD", "SPOT_NO_OI"),
-    "EURUSD": AssetOIProfile("EUR/USD", "SPOT_NO_OI"),
-    "USDINR": AssetOIProfile("USD/INR", "SPOT_NO_OI"),
-    "BTCUSDT": AssetOIProfile("BTC/USDT", "CRYPTO_PERP"),
-}
+    ref_sec = {"⚡ 2s": 2, "⚡ 5s": 5, "⚡ 15s": 15, "⚡ 30s": 30, "Off": 0}[ref_opt]
+    run_live_section(lambda: render_terminal_live(folder, pick, symbol, exec_tf, ref_sec), ref_sec)
 
+def render_oi_live(idx_name, ikey, step, yf_s, exp_val):
+    df_oi, spot, exp_lbl, err = fetch_oi(ikey, exp_val)
+    if err:
+        st.error(err)
+        return
+    if spot <= 0:
+        yd = fetch(yf_s, "2d", "5m")
+        if not yd.empty:
+            spot = float(yd["Close"].iloc[-1])
 
-def resolve_oi_profile(symbol: str, custom_map: Optional[Dict[str, AssetOIProfile]] = None) -> AssetOIProfile:
-    key = (symbol or "").upper().replace("/", "").replace(" ", "")
-    catalog = custom_map or DEFAULT_PROFILES
-    if key in catalog:
-        return catalog[key]
-    if "MCX" in key or key.startswith(("GOLD", "SILVER", "CRUDE")):
-        return AssetOIProfile(symbol, "MCX_FO")
-    if key.endswith(("USDT", "USDC", "PERP")):
-        return AssetOIProfile(symbol, "CRYPTO_PERP")
-    if key in {"NIFTY", "NIFTY50", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY"}:
-        return AssetOIProfile(symbol, "NSE_FO")
-    return AssetOIProfile(symbol, "SPOT_NO_OI")
+    atm = int(round(spot / step) * step) if spot > 0 else float(df_oi["Strike"].median())
+    up = df_oi[df_oi["Strike"] >= atm]
+    dn = df_oi[df_oi["Strike"] <= atm]
+    cw_r = (up if not up.empty else df_oi).sort_values("CE OI", ascending=False).iloc[0]
+    pw_r = (dn if not dn.empty else df_oi).sort_values("PE OI", ascending=False).iloc[0]
+    max_ce_add = df_oi.sort_values("CE Chg", ascending=False).iloc[0]
+    max_pe_add = df_oi.sort_values("PE Chg", ascending=False).iloc[0]
 
+    tot_ce = float(df_oi["CE OI"].sum())
+    tot_pe = float(df_oi["PE OI"].sum())
+    pcr = tot_pe / tot_ce if tot_ce > 0 else 0.0
+    pcr_lbl = "BULLISH" if pcr >= 1.1 else ("BEARISH" if pcr <= 0.8 else "NEUTRAL")
+    pcr_clr = "#00d09c" if pcr >= 1.1 else ("#ff7b5f" if pcr <= 0.8 else "#facc15")
 
-@st.cache_data(ttl=25, show_spinner=False)
-def _proxy_seller_metrics(symbol: str, df_signature: str, last_high: float, last_low: float, last_close: float, vol_ratio: float) -> Dict[str, Any]:
-    rng = max(last_high - last_low, 1e-9)
-    upper_wick_pct = round(max(0.0, (last_high - max(last_close, last_low)) / rng) * 100, 1)
-    lower_wick_pct = round(max(0.0, (min(last_close, last_high) - last_low) / rng) * 100, 1)
+    res_chg = float(cw_r["CE Chg"])
+    sup_chg = float(pw_r["PE Chg"])
+    res_state = "🔥 MAJBOOT (Writing)" if res_chg >= 0 else "⚠️ KAMZOR (Unwinding)"
+    sup_state = "🛡️ MAJBOOT (Writing)" if sup_chg >= 0 else "⚠️ KAMZOR (Unwinding)"
+    res_clr = "#ff7b5f" if res_chg >= 0 else "#facc15"
+    sup_clr = "#00d09c" if sup_chg >= 0 else "#facc15"
 
-    if upper_wick_pct >= 45 and vol_ratio >= 1.3:
-        seller_state = "Heavy Rejection (Sellers Active)"
-    elif vol_ratio >= 1.5 and last_close < (last_high + last_low) / 2:
-        seller_state = "Supply Push (Volume Selling)"
-    elif lower_wick_pct >= 45 and vol_ratio >= 1.3:
-        seller_state = "Dip Buying / Absorption"
+    if res_chg < 0 and sup_chg > 0:
+        verdict = f"🚀 Resistance {cw_r['Strike']:.0f} KAMZOR ho raha hai & Support {pw_r['Strike']:.0f} MAJBOOT hai → Upside Breakout bias"
+        v_bdr = "#00d09c"
+    elif sup_chg < 0 and res_chg > 0:
+        verdict = f"🔻 Support {pw_r['Strike']:.0f} KAMZOR ho raha hai & Resistance {cw_r['Strike']:.0f} MAJBOOT hai → Downside Breakdown bias"
+        v_bdr = "#ff7b5f"
+    elif res_chg > 0 and sup_chg > 0:
+        verdict = f"⚖️ Range-Bound: Support {pw_r['Strike']:.0f} aur Resistance {cw_r['Strike']:.0f} dono MAJBOOT ho rahe hain"
+        v_bdr = "#f5b841"
     else:
-        seller_state = "Balanced / Range"
+        verdict = f"⚡ Dono side unwinding chal rahi hai — Sharp move ke liye {pw_r['Strike']:.0f} / {cw_r['Strike']:.0f} watch karein"
+        v_bdr = "#38bdf8"
 
-    return {
-        "mode": "PROXY_NO_OI",
-        "symbol": symbol,
-        "seller_state": seller_state,
-        "upper_wick_pct": upper_wick_pct,
-        "lower_wick_pct": lower_wick_pct,
-        "vol_ratio": round(vol_ratio, 2),
-        "sig": df_signature,
-        "ts": int(time.time()),
-    }
+    now_s = datetime.now(IST).strftime("%H:%M:%S IST")
+    st.markdown(
+        f'<div class="bar"><span><span class="pulse"></span>{asset_badge_html(idx_name, "India")} · {exp_lbl} · Spot <b>{spot:.2f}</b> · {now_s}</span>'
+        f'<span style="color:{pcr_clr};font-weight:800">PCR {pcr:.2f} ({pcr_lbl})</span></div>'
+        f'<div class="oi-alert" style="border-left-color:{v_bdr}">{verdict}</div>'
+        f'<div class="g2-4">'
+        f'<div class="cd"><div class="lb">Resistance (Call Wall)</div><div class="vl" style="color:#ff7b5f">{cw_r["Strike"]:.0f}</div>'
+        f'<div class="sb">OI {fmt_lakh(cw_r["CE OI"])} · Chg <b style="color:{res_clr}">{fmt_lakh(res_chg, True)}</b><br><span style="color:{res_clr};font-weight:700">{res_state}</span></div></div>'
+        f'<div class="cd"><div class="lb">Support (Put Wall)</div><div class="vl" style="color:#00d09c">{pw_r["Strike"]:.0f}</div>'
+        f'<div class="sb">OI {fmt_lakh(pw_r["PE OI"])} · Chg <b style="color:{sup_clr}">{fmt_lakh(sup_chg, True)}</b><br><span style="color:{sup_clr};font-weight:700">{sup_state}</span></div></div>'
+        f'<div class="cd"><div class="lb">Sabse Tez Resistance (+CE)</div><div class="vl-sm" style="color:#ff7b5f">{max_ce_add["Strike"]:.0f}</div>'
+        f'<div class="sb">Fresh Call Writing: <b>{fmt_lakh(max_ce_add["CE Chg"], True)}</b></div></div>'
+        f'<div class="cd"><div class="lb">Sabse Tez Support (+PE)</div><div class="vl-sm" style="color:#00d09c">{max_pe_add["Strike"]:.0f}</div>'
+        f'<div class="sb">Fresh Put Writing: <b>{fmt_lakh(max_pe_add["PE Chg"], True)}</b></div></div></div>',
+        unsafe_allow_html=True,
+    )
 
+    near_df = df_oi[(df_oi["Strike"] >= atm - 5 * step) & (df_oi["Strike"] <= atm + 5 * step)].copy()
+    if not near_df.empty:
+        rows_h = []
+        for _, r in near_df.iterrows():
+            stk = float(r["Strike"])
+            co, cc = float(r["CE OI"]), float(r["CE Chg"])
+            po, pc = float(r["PE OI"]), float(r["PE Chg"])
+            is_atm = abs(stk - atm) < 1e-6
+            if co > po * 1.25:
+                st_b = '<span class="pill-str-r">Strong Res</span>' if cc >= 0 else '<span class="pill-wk-r">Weak Res</span>'
+            elif po > co * 1.25:
+                st_b = '<span class="pill-str-s">Strong Sup</span>' if pc >= 0 else '<span class="pill-wk-s">Weak Sup</span>'
+            else:
+                st_b = '<span class="pill-neu">Battle Zone</span>'
+            cc_clr = "#ff7b5f" if cc >= 0 else "#facc15"
+            pc_clr = "#00d09c" if pc >= 0 else "#facc15"
+            tr_cls = ' class="oi-atm"' if is_atm else ""
+            atm_tag = " ★" if is_atm else ""
+            rows_h.append(
+                f'<tr{tr_cls}>'
+                f'<td><b>{stk:.0f}{atm_tag}</b></td>'
+                f'<td>{fmt_lakh(co)} <span style="color:{cc_clr}">({fmt_lakh(cc, True)})</span></td>'
+                f'<td>{fmt_lakh(po)} <span style="color:{pc_clr}">({fmt_lakh(pc, True)})</span></td>'
+                f'<td>{st_b}</td></tr>'
+            )
+        st.markdown(
+            '<div class="sec-h">Live S&R Strength (ATM ±5 Strikes)</div>'
+            '<table class="oi-tbl"><thead><tr><th>Strike</th><th>Call OI (Chg)</th><th>Put OI (Chg)</th><th>S&R Status</th></tr></thead>'
+            f'<tbody>{"".join(rows_h)}</tbody></table>',
+            unsafe_allow_html=True,
+        )
 
-def build_oi_state(
-    symbol: str,
-    df: Any = None,
-    upstox_fo_fetcher: Optional[Callable[[AssetOIProfile], Dict[str, Any]]] = None,
-    mcx_fo_fetcher: Optional[Callable[[AssetOIProfile], Dict[str, Any]]] = None,
-    crypto_oi_fetcher: Optional[Callable[[AssetOIProfile], Dict[str, Any]]] = None,
-    custom_map: Optional[Dict[str, AssetOIProfile]] = None,
-) -> Dict[str, Any]:
-    profile = resolve_oi_profile(symbol, custom_map=custom_map)
+    sub = df_oi[(df_oi["Strike"] >= atm - 8 * step) & (df_oi["Strike"] <= atm + 8 * step)]
+    if sub.empty:
+        sub = df_oi
 
-    try:
-        if profile.segment == "NSE_FO" and upstox_fo_fetcher is not None:
-            data = upstox_fo_fetcher(profile)
-            return {"ok": True, "mode": "LIVE_OI", "profile": profile, "data": data}
+    f1 = go.Figure([
+        go.Bar(name="Call OI", x=sub["Strike"], y=sub["CE OI"] / 1e5, marker_color="#eb5b3c"),
+        go.Bar(name="Put OI", x=sub["Strike"], y=sub["PE OI"] / 1e5, marker_color="#00d09c"),
+    ])
+    f1.add_vline(x=spot, line_dash="dash", line_color="#f5b841")
+    f1.update_layout(
+        barmode="group",
+        title=dict(text="Total Open Interest (Lakhs)", font=dict(size=11)),
+        height=205,
+        margin=dict(l=4, r=4, t=28, b=4),
+        paper_bgcolor="#111827",
+        plot_bgcolor="#111827",
+        font=dict(color="#e2e8f0", size=9.5),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+    )
+    st.plotly_chart(f1, use_container_width=True, config={"displayModeBar": False})
 
-        if profile.segment == "MCX_FO" and mcx_fo_fetcher is not None:
-            data = mcx_fo_fetcher(profile)
-            return {"ok": True, "mode": "MCX_OI", "profile": profile, "data": data}
+    f2 = go.Figure([
+        go.Bar(name="Call Chg", x=sub["Strike"], y=sub["CE Chg"] / 1e5, marker_color="#ff7b5f"),
+        go.Bar(name="Put Chg", x=sub["Strike"], y=sub["PE Chg"] / 1e5, marker_color="#34d399"),
+    ])
+    f2.add_vline(x=spot, line_dash="dash", line_color="#f5b841")
+    f2.add_hline(y=0, line_color="#475569", line_width=1)
+    f2.update_layout(
+        barmode="group",
+        title=dict(text="Live OI Change / Δ OI (Lakhs)", font=dict(size=11)),
+        height=200,
+        margin=dict(l=4, r=4, t=28, b=4),
+        paper_bgcolor="#111827",
+        plot_bgcolor="#111827",
+        font=dict(color="#e2e8f0", size=9.5),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+    )
+    st.plotly_chart(f2, use_container_width=True, config={"displayModeBar": False})
 
-        if profile.segment == "CRYPTO_PERP" and crypto_oi_fetcher is not None:
-            data = crypto_oi_fetcher(profile)
-            return {"ok": True, "mode": "CRYPTO_OI", "profile": profile, "data": data}
-    except Exception as exc:
-        fallback = _extract_proxy_from_df(profile.symbol, df)
-        fallback["error"] = str(exc)
-        return {"ok": False, "mode": "PROXY_NO_OI", "profile": profile, "data": fallback}
+def render_oi():
+    if not UP_TOK:
+        st.warning("Live OI Chart ke liye `UPSTOX_ANALYTICS_TOKEN` Secrets mein add karein.")
+        return
 
-    return {"ok": True, "mode": "PROXY_NO_OI", "profile": profile, "data": _extract_proxy_from_df(profile.symbol, df)}
+    oi_names = list(UP_IDX.keys())
+    oc1, oc2, oc3 = st.columns([1.4, 1.4, 0.45])
+    with oc1:
+        st.markdown('<span class="row-3oi"></span>', unsafe_allow_html=True)
+        idx_name = st.selectbox(
+            "OI Index",
+            oi_names,
+            index=0,
+            key="oi_idx_sel",
+            format_func=lambda a: f"{ASSET_BADGES[a][0]} · {a}" if a in ASSET_BADGES else a,
+            label_visibility="collapsed",
+        )
+    ikey, step, yf_s = UP_IDX[idx_name]
+    exps, exp_err = fetch_expiries(ikey)
+    exp_opts = (exps if exps else []) + ["Custom YYYY-MM-DD"]
+    with oc2:
+        exp_opt = st.selectbox("Expiry", exp_opts, key=f"oi_exp_{idx_name}", label_visibility="collapsed")
+    with oc3:
+        if st.button("⟳", key="oi_ref_btn"):
+            fetch_expiries.clear()
+            fetch_oi.clear()
+            safe_rerun_app()
 
+    if exp_err and not exps:
+        st.warning(f"Auto expiry load nahi hui ({exp_err}). Custom date daalein.")
+    exp_val = st.text_input("Expiry Date (YYYY-MM-DD)", value="", key="oi_exp_dt").strip() if exp_opt == "Custom YYYY-MM-DD" else exp_opt
+    if not exp_val:
+        st.info("Expiry date (YYYY-MM-DD) enter karein.")
+        st.stop()
 
-def _extract_proxy_from_df(symbol: str, df: Any) -> Dict[str, Any]:
-    if df is None or getattr(df, "empty", True):
-        return _proxy_seller_metrics(symbol, "empty", 1.0, 0.0, 0.5, 1.0)
+    run_live_section(lambda: render_oi_live(idx_name, ikey, step, yf_s, exp_val), 5)
 
-    highs = df["High"] if "High" in df else df["high"]
-    lows = df["Low"] if "Low" in df else df["low"]
-    closes = df["Close"] if "Close" in df else df["close"]
-    vols = df["Volume"] if "Volume" in df else (df["volume"] if "volume" in df else None)
+def render_journal_live():
+    all_t = st.session_state["trades"]
+    open_t = [t for t in all_t if t.get("status") == "OPEN"]
+    closed_t = [t for t in all_t if t.get("status") != "OPEN"]
 
-    last_high = float(highs.iloc[-1])
-    last_low = float(lows.iloc[-1])
-    last_close = float(closes.iloc[-1])
-    if vols is not None and len(vols) >= 20:
-        avg_vol = max(float(vols.tail(20).mean()), 1e-9)
-        vol_ratio = float(vols.iloc[-1]) / avg_vol
+    spots = {}
+    opt_chains = {}
+    for t in open_t:
+        asset = t.get("asset", "")
+        sym = t.get("symbol", "")
+        exp = t.get("expiry", "")
+        if asset in UP_IDX and UP_TOK:
+            cache_k = (asset, exp)
+            if cache_k not in opt_chains:
+                ikey = UP_IDX[asset][0]
+                if not exp:
+                    exps, _ = fetch_expiries(ikey)
+                    exp = exps[0] if exps else ""
+                if exp:
+                    df_c, sp_c, _, err_c = fetch_oi(ikey, exp)
+                    if not err_c and not df_c.empty:
+                        opt_chains[cache_k] = df_c
+                        if sp_c > 0:
+                            spots[sym] = round(sp_c, 2)
+        if sym and sym not in spots:
+            df_tmp = fetch(sym, "2d", "5m")
+            if not df_tmp.empty:
+                spots[sym] = round(float(df_tmp["Close"].iloc[-1]), 2)
+
+    live_net_sum = live_tax_sum = 0.0
+    live_ltps = {}
+    for t in open_t:
+        asset = t.get("asset", "")
+        exp = t.get("expiry", "")
+        stk_v = t.get("strike_val", 0)
+        df_c = opt_chains.get((asset, exp), pd.DataFrame())
+        cur_ltp = get_strike_ltp(df_c, stk_v, t.get("side", "BUY CE")) if (stk_v and not df_c.empty) else 0.0
+        live_ltps[t["id"]] = cur_ltp
+        _, _, tx, nt = floating_pnl(t, spots.get(t["symbol"], t["entry"]), cur_ltp)
+        live_tax_sum += tx
+        live_net_sum += nt
+
+    closed_net_sum = sum(float(t.get("net_pnl", t.get("pnl", 0))) for t in closed_t)
+    closed_tax_sum = sum(float(t.get("tax_rs", 0)) for t in closed_t)
+    total_net = round(closed_net_sum + live_net_sum, 2)
+    total_tax = round(closed_tax_sum + live_tax_sum, 2)
+    wins = sum(1 for t in closed_t if float(t.get("net_pnl", t.get("pnl", 0))) > 0)
+    win_rate = (wins / len(closed_t) * 100) if closed_t else 0.0
+
+    st.markdown(
+        f'<div class="g2-4">'
+        f'<div class="cd"><div class="lb">Total Net P&L (After 20% Tax)</div><div class="vl" style="color:{"#00d09c" if total_net >= 0 else "#ff7b5f"}">{fmt_rs(total_net)}</div><div class="sb">Closed: {fmt_rs(closed_net_sum)}</div></div>'
+        f'<div class="cd"><div class="lb">Live Floating P&L</div><div class="vl" style="color:{"#00d09c" if live_net_sum >= 0 else "#ff7b5f"}">{fmt_rs(live_net_sum)}</div><div class="sb">Open Trades: {len(open_t)}</div></div>'
+        f'<div class="cd"><div class="lb">Total Trades</div><div class="vl">{len(all_t)}</div><div class="sb">Exited: {len(closed_t)} · Win: {win_rate:.0f}%</div></div>'
+        f'<div class="cd"><div class="lb">20% Tax Deducted</div><div class="vl" style="color:#f5b841">{fmt_rs(total_tax, signed=False)}</div><div class="sb">Target Ref: 1:1.5 – 1:2</div></div></div>',
+        unsafe_allow_html=True,
+    )
+
+    st.markdown(f'<div class="sec-h">Open / Running Trades ({len(open_t)})</div>', unsafe_allow_html=True)
+    if open_t:
+        for lt in reversed(open_t):
+            cur_sp = spots.get(lt["symbol"], lt["entry"])
+            cur_ltp = live_ltps.get(lt["id"], 0.0)
+            pts, g_pnl, tx_rs, n_pnl = floating_pnl(lt, cur_sp, cur_ltp)
+            dur = live_duration(lt.get("entry_dt", ""))
+            clr = "#00d09c" if n_pnl >= 0 else "#ff7b5f"
+            tag_h = f'<span class="tag">{lt.get("setup", "")}</span>' if lt.get("setup") else ""
+            if float(lt.get("entry_ltp") or 0) > 0 and cur_ltp > 0:
+                px_line = f'LTP ₹{lt["entry_ltp"]:.2f} → Live ₹{cur_ltp:.2f} ({pts:+.2f} pts) · Lot {lt["lot"]}'
+            else:
+                px_line = f'Spot {lt["entry"]:.2f} → Live {cur_sp:.2f} ({pts:+.2f} pts) · Lot {lt["lot"]}'
+            st.markdown(
+                f'<div class="t-card">'
+                f'<div class="t-top"><span class="t-title">#{lt["id"]} {asset_badge_html(lt["asset"])} · {lt.get("strike", lt["side"])}{tag_h}</span>'
+                f'<span class="t-pnl" style="color:{clr}">{fmt_rs(n_pnl)}</span></div>'
+                f'<div class="t-meta">{px_line}<br>'
+                f'Gross {fmt_rs(g_pnl)} · Tax -{fmt_rs(tx_rs, signed=False)} · {lt["date"]} {lt["entry_time"]} · Dur {dur}</div></div>',
+                unsafe_allow_html=True,
+            )
+            ec = st.columns(1)[0]
+            with ec:
+                st.markdown('<span class="btn-exit"></span>', unsafe_allow_html=True)
+                if st.button(f"Exit #{lt['id']} ({fmt_rs(n_pnl)})", key=f"ex_{lt['id']}"):
+                    exit_trade(lt["id"], cur_sp, cur_ltp)
+                    st.toast(f"Exited #{lt['id']} @ {fmt_rs(n_pnl)}")
+                    safe_rerun_app()
     else:
-        vol_ratio = 1.0
+        st.caption("Abhi koi open trade nahi hai. Desk par Support/Resistance setup dekh kar entry lein.")
 
-    sig = f"{len(df)}:{round(last_close, 4)}"
-    return _proxy_seller_metrics(symbol, sig, last_high, last_low, last_close, vol_ratio)
+def render_journal():
+    h1, h2 = st.columns([4.2, 0.7])
+    with h1:
+        st.markdown(f'<span class="row-hdr"></span><div class="bar"><span><span class="pulse"></span><b>Trade Dashboard</b> · {datetime.now(IST).strftime("%H:%M:%S IST")}</span><span>20% Tax</span></div>', unsafe_allow_html=True)
+    with h2:
+        if st.button("⟳", key="log_ref"):
+            st.cache_data.clear()
+            safe_rerun_app()
 
+    has_open = any(t.get("status") == "OPEN" for t in st.session_state["trades"])
+    ref_sec = 5 if has_open else 0
+    run_live_section(render_journal_live, ref_sec)
 
-def render_oi_card(state: Dict[str, Any]) -> None:
-    mode = state["mode"]
-    profile: AssetOIProfile = state["profile"]
-    data = state["data"]
+    closed_t = [t for t in st.session_state["trades"] if t.get("status") != "OPEN"]
+    with st.expander(f"📜 Trade History ({len(closed_t)} Exited)", expanded=False):
+        if closed_t:
+            dates_avail = sorted({t.get("date", "") for t in closed_t if t.get("date")}, reverse=True)
+            fc1, fc2 = st.columns(2)
+            with fc1:
+                st.markdown('<span class="row-2"></span>', unsafe_allow_html=True)
+                flt = st.selectbox("Index Filter", ["All", "NIFTY 50", "BANKNIFTY", "Other"], label_visibility="collapsed")
+            with fc2:
+                day_flt = st.selectbox("Date Filter", ["All Dates"] + dates_avail, label_visibility="collapsed")
 
-    if not state.get("ok", True) and data.get("error"):
-        st.caption(f"OI fallback active ({profile.segment}): {data['error']}")
+            rows_t = closed_t
+            if day_flt != "All Dates":
+                rows_t = [t for t in rows_t if t.get("date") == day_flt]
+            if flt == "NIFTY 50":
+                rows_t = [t for t in rows_t if t["symbol"] == "^NSEI"]
+            elif flt == "BANKNIFTY":
+                rows_t = [t for t in rows_t if t["symbol"] == "^NSEBANK"]
+            elif flt == "Other":
+                rows_t = [t for t in rows_t if t["symbol"] not in ("^NSEI", "^NSEBANK")]
 
-    if mode == "LIVE_OI":
-        c1, c2, c3 = st.columns(3)
-        c1.metric("Call OI", f"{int(data.get('call_oi', 0)):,}", f"{int(data.get('chg_call_oi', 0)):+,}")
-        c2.metric("Put OI", f"{int(data.get('put_oi', 0)):,}", f"{int(data.get('chg_put_oi', 0)):+,}")
-        c3.metric("PCR", data.get("pcr", "-"))
-        return
+            if rows_t:
+                csv_rows = []
+                for t in reversed(rows_t):
+                    net_v = round(float(t.get("net_pnl", t.get("pnl", 0))), 2)
+                    grs_v = round(float(t.get("gross_pnl", t.get("pnl", 0))), 2)
+                    tax_v = round(float(t.get("tax_rs", 0)), 2)
+                    clr = "#00d09c" if net_v >= 0 else "#ff7b5f"
+                    tag_h = f'<span class="tag">{t.get("setup", "")}</span>' if t.get("setup") else ""
+                    if float(t.get("entry_ltp") or 0) > 0:
+                        px_h = f'LTP ₹{t["entry_ltp"]} → ₹{t.get("exit_ltp", "-")}'
+                    else:
+                        px_h = f'Spot {t["entry"]} → {t.get("exit", "-")}'
+                    st.markdown(
+                        f'<div class="t-card">'
+                        f'<div class="t-top"><span class="t-title">#{t["id"]} {asset_badge_html(t["asset"])} · {t.get("strike", "SPOT")}{tag_h}</span>'
+                        f'<span class="t-pnl" style="color:{clr}">{fmt_rs(net_v)}</span></div>'
+                        f'<div class="t-meta">{t["date"]} · {t["entry_time"]} → {t["exit_time"]} ({t["duration"]}) · Lot {t["lot"]}<br>'
+                        f'{px_h} · Gross {fmt_rs(grs_v)} · Tax {fmt_rs(tax_v, signed=False)} · {t["status"]}</div></div>',
+                        unsafe_allow_html=True,
+                    )
+                    csv_rows.append({
+                        "ID": t["id"], "Date": t["date"], "Entry": t["entry_time"], "Exit": t["exit_time"],
+                        "Dur": t["duration"], "Asset": t["asset"], "Strike": t.get("strike", "SPOT"),
+                        "Setup": t.get("setup", ""), "Lot": t["lot"],
+                        "Entry LTP": t.get("entry_ltp", 0), "Exit LTP": t.get("exit_ltp", "-"),
+                        "Spot": t["entry"], "Exit Spot": t.get("exit", "-"), "Status": t["status"],
+                        "Gross": grs_v, "Tax 20%": tax_v, "Net PnL": net_v,
+                    })
+                buf = io.StringIO()
+                w = csv.DictWriter(buf, fieldnames=list(csv_rows[0].keys()))
+                w.writeheader()
+                w.writerows(csv_rows)
+                st.download_button("⬇️ Download CSV", buf.getvalue(), file_name="trade_history_net.csv", mime="text/csv")
+            else:
+                st.caption("Is filter mein koi trade nahi hai.")
+        else:
+            st.caption("Abhi history clean hai. Kal se jo bhi trade exit karoge wo yahan save hoga.")
 
-    if mode == "MCX_OI":
-        c1, c2, c3 = st.columns(3)
-        c1.metric("Futures OI", f"{int(data.get('oi', 0)):,}", f"{int(data.get('chg_oi', 0)):+,}")
-        c2.metric("Expiry", profile.expiry or "-")
-        c3.metric("Segment", "MCX FO")
-        return
+pg = st.session_state["page"]
+if pg == "Terminal":
+    render_terminal()
+elif pg == "OI Chart":
+    render_oi()
+else:
+    render_journal()
 
-    if mode == "CRYPTO_OI":
-        c1, c2, c3 = st.columns(3)
-        c1.metric("Perp OI", f"{float(data.get('oi', 0)):,.0f}")
-        c2.metric("Funding", str(data.get("funding", "-")))
-        c3.metric("Vol Ratio", f"{data.get('vol_ratio', 1.0)}x")
-        return
-
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Seller Zone", data["seller_state"])
-    c2.metric("Upper Wick", f"{data['upper_wick_pct']}%")
-    c3.metric("Vol Ratio", f"{data['vol_ratio']}x")
+# Fixed horizontal 3-tab bottom navigation bar
+n1, n2, n3 = st.columns(3)
+with n1:
+    st.markdown('<span class="nav-pin"></span>', unsafe_allow_html=True)
+    if st.button("⚡ Desk", type="primary" if pg == "Terminal" else "secondary", key="nav_desk"):
+        st.session_state["page"] = "Terminal"
+        st.rerun()
+with n2:
+    if st.button("📊 OI", type="primary" if pg == "OI Chart" else "secondary", key="nav_oi"):
+        st.session_state["page"] = "OI Chart"
+        st.rerun()
+with n3:
+    if st.button("📒 Log", type="primary" if pg == "Journal" else "secondary", key="nav_log"):
+        st.session_state["page"] = "Journal"
+        st.rerun()
