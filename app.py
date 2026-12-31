@@ -86,6 +86,12 @@ UP_IDX = {
     "MIDCPNIFTY": ("NSE_INDEX|NIFTY MID SELECT", 25, "NIFTY_MID_SELECT.NS"),
     "SENSEX": ("BSE_INDEX|SENSEX", 100, "^BSESN"),
 }
+GLOBAL_OI_PROXY = {
+    "Gold (XAU/USD)": ("GC=F", 10.0),
+    "Silver (XAG/USD)": ("SI=F", 0.5),
+    "WTI Crude Oil": ("CL=F", 1.0),
+    "BTC/USD": ("BTC-USD", 500.0),
+}
 FOLDERS = {
     "India": {
         "NIFTY 50": "^NSEI", "BANKNIFTY": "^NSEBANK", "FINNIFTY": "NIFTY_FIN_SERVICE.NS",
@@ -177,7 +183,9 @@ ASSET_BADGES = {
     "DOGE/USD": ("Ð", "#facc15"),
     "ADA/USD": ("ADA", "#60a5fa"),
     "Gold": ("Au", "#facc15"),
+    "Gold (XAU/USD)": ("Au", "#facc15"),
     "Silver": ("Ag", "#cbd5e1"),
+    "Silver (XAG/USD)": ("Ag", "#cbd5e1"),
     "WTI Crude Oil": ("WTI", "#fb7b5f"),
     "Brent Crude": ("BRT", "#f97316"),
     "Natural Gas": ("GAS", "#38bdf8"),
@@ -1586,7 +1594,6 @@ def render_terminal_live(folder, pick, symbol, exec_tf, ref_sec):
         st.error(f"{symbol} ({exec_tf}) ka data abhi unavailable hai.")
         return
 
-    # Real-time Upstox Live Spot & Real Option Chain LTP for Indian Indices
     up_spot, df_oi, up_exp = get_upstox_live_bundle(pick) if folder == "India" else (0.0, pd.DataFrame(), "")
     feed_tag = ""
     if up_spot > 0:
@@ -1763,6 +1770,109 @@ def render_terminal():
     ref_sec = {"⚡ 2s": 2, "⚡ 5s": 5, "⚡ 15s": 15, "⚡ 30s": 30, "Off": 0}[ref_opt]
     run_live_section(lambda: render_terminal_live(folder, pick, symbol, exec_tf, ref_sec), ref_sec)
 
+def render_global_oi_proxy_live(asset_name, yf_sym, step_sz):
+    df = fetch(yf_sym, "5d", "15m")
+    ddf = fetch(yf_sym, "6mo", "1d")
+    if df.empty or ddf.empty:
+        st.error(f"{asset_name} ka live data abhi unavailable hai.")
+        return
+
+    cur = analyze_price_action(df, True)
+    spot = cur["p"]
+    pv = ddf.iloc[-2] if (ddf.index[-1].date() == datetime.now(IST).date() and len(ddf) >= 2) else ddf.iloc[-1]
+    pdh, pdl, pdc = float(pv["High"]), float(pv["Low"]), float(pv["Close"])
+    pp = (pdh + pdl + pdc) / 3
+    r1, s1 = 2 * pp - pdl, 2 * pp - pdh
+    r2, s2 = pp + (pdh - pdl), pp - (pdh - pdl)
+    r3, s3 = pdh + 2 * (pp - pdl), pdl - 2 * (pdh - pp)
+
+    # Buyer vs Seller Volume / Activity Pressure (Last 20 candles)
+    w = df.tail(20).copy()
+    is_bull = w["Close"].astype(float) >= w["Open"].astype(float)
+    vol_s = w["Volume"].astype(float).fillna(0.0) if "Volume" in w.columns and float(w["Volume"].fillna(0).sum()) > 0 else (w["High"].astype(float) - w["Low"].astype(float)).abs()
+    buy_v = float(vol_s[is_bull].sum())
+    sell_v = float(vol_s[~is_bull].sum())
+    tot_v = max(buy_v + sell_v, 1e-6)
+    buy_pct = buy_v / tot_v * 100.0
+    sell_pct = 100.0 - buy_pct
+
+    bias_lbl = "BULLISH" if buy_pct >= 55 else ("BEARISH" if sell_pct >= 55 else "NEUTRAL")
+    bias_clr = "#00d09c" if buy_pct >= 55 else ("#ff7b5f" if sell_pct >= 55 else "#facc15")
+
+    if spot > pp and buy_pct >= 55:
+        verdict = f"🚀 Buyers Dominant ({buy_pct:.0f}%): Support {fp(s1, yf_sym)} MAJBOOT hai · Upside target {fp(r1, yf_sym)} / {fp(r2, yf_sym)}"
+        v_bdr = "#00d09c"
+    elif spot < pp and sell_pct >= 55:
+        verdict = f"🔻 Sellers Dominant ({sell_pct:.0f}%): Resistance {fp(r1, yf_sym)} MAJBOOT hai · Downside support {fp(s1, yf_sym)} / {fp(s2, yf_sym)}"
+        v_bdr = "#ff7b5f"
+    else:
+        verdict = f"⚖️ Range Zone: Pivot {fp(pp, yf_sym)} ke paas battle chal rahi hai · Watch {fp(s1, yf_sym)} & {fp(r1, yf_sym)}"
+        v_bdr = "#f5b841"
+
+    now_s = datetime.now(IST).strftime("%H:%M:%S IST")
+    st.markdown(
+        f'<div class="bar"><span><span class="pulse"></span>{asset_badge_html(asset_name, "Oil / Gas / Metals")} · Spot <b>{fp(spot, yf_sym)}</b> · {now_s} <span class="mkt-live">24H S&R</span></span>'
+        f'<span style="color:{bias_clr};font-weight:800">Buy {buy_pct:.0f}% / Sell {sell_pct:.0f}% ({bias_lbl})</span></div>'
+        f'<div class="oi-alert" style="border-left-color:{v_bdr}">{verdict}</div>'
+        f'<div class="g2-4">'
+        f'<div class="cd"><div class="lb">Immediate Resistance (R1)</div><div class="vl" style="color:#ff7b5f">{fp(r1, yf_sym)}</div><div class="sb">R2: {fp(r2, yf_sym)} · PDH: {fp(pdh, yf_sym)}</div></div>'
+        f'<div class="cd"><div class="lb">Immediate Support (S1)</div><div class="vl" style="color:#00d09c">{fp(s1, yf_sym)}</div><div class="sb">S2: {fp(s2, yf_sym)} · PDL: {fp(pdl, yf_sym)}</div></div>'
+        f'<div class="cd"><div class="lb">Key Pivot Level</div><div class="vl-sm" style="color:#facc15">{fp(pp, yf_sym)}</div><div class="sb">{"Above Pivot (Bull)" if spot >= pp else "Below Pivot (Bear)"}</div></div>'
+        f'<div class="cd"><div class="lb">Fib 0.618 / 0.500</div><div class="vl-sm" style="color:#60a5fa">{fp(cur["fib"]["0.618"], yf_sym)}</div><div class="sb">0.500: {fp(cur["fib"]["0.500"], yf_sym)}</div></div></div>',
+        unsafe_allow_html=True,
+    )
+
+    # Key S&R Strength Table
+    lvls = [
+        ("R3 (Major Res)", r3, "RES"),
+        ("R2 (Strong Res)", r2, "RES"),
+        ("R1 (Immediate Res)", r1, "RES"),
+        ("Pivot Point", pp, "PIV"),
+        ("S1 (Immediate Sup)", s1, "SUP"),
+        ("S2 (Strong Sup)", s2, "SUP"),
+        ("S3 (Major Sup)", s3, "SUP"),
+    ]
+    rows_h = []
+    for name_l, val_l, kind in lvls:
+        dist = val_l - spot
+        dist_pct = (dist / spot * 100.0) if spot else 0.0
+        if kind == "RES":
+            st_b = '<span class="pill-wk-r">Testing / Weak</span>' if abs(dist_pct) < 0.25 else '<span class="pill-str-r">Strong Res</span>'
+        elif kind == "SUP":
+            st_b = '<span class="pill-wk-s">Testing / Weak</span>' if abs(dist_pct) < 0.25 else '<span class="pill-str-s">Strong Sup</span>'
+        else:
+            st_b = '<span class="pill-neu">Balance</span>'
+        rows_h.append(
+            f'<tr><td><b>{name_l}</b></td><td><b>{fp(val_l, yf_sym)}</b></td>'
+            f'<td>{dist:+.2f} ({dist_pct:+.2f}%)</td><td>{st_b}</td></tr>'
+        )
+    st.markdown(
+        f'<div class="sec-h">{asset_name} Live Support & Resistance Levels</div>'
+        f'<table class="oi-tbl"><thead><tr><th>Zone</th><th>Price</th><th>Distance</th><th>Status</th></tr></thead>'
+        f'<tbody>{"".join(rows_h)}</tbody></table>',
+        unsafe_allow_html=True,
+    )
+
+    # Buyer vs Seller Pressure Bar Chart by Price Bucket
+    bins = np.round(w["Close"].astype(float) / step_sz) * step_sz
+    prof = pd.DataFrame({"Price": bins, "Buy": np.where(is_bull, vol_s, 0.0), "Sell": np.where(~is_bull, vol_s, 0.0)}).groupby("Price", as_index=False).sum()
+    fig = go.Figure([
+        go.Bar(name="Sellers", x=prof["Price"], y=prof["Sell"], marker_color="#eb5b3c"),
+        go.Bar(name="Buyers", x=prof["Price"], y=prof["Buy"], marker_color="#00d09c"),
+    ])
+    fig.add_vline(x=spot, line_dash="dash", line_color="#f5b841")
+    fig.update_layout(
+        barmode="group",
+        title=dict(text=f"{asset_name} Buyer vs Seller Pressure by Price Zone", font=dict(size=11)),
+        height=205,
+        margin=dict(l=4, r=4, t=28, b=4),
+        paper_bgcolor="#111827",
+        plot_bgcolor="#111827",
+        font=dict(color="#e2e8f0", size=9.5),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+    )
+    st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+
 def render_oi_live(idx_name, ikey, step, yf_s, exp_val):
     df_oi, spot, exp_lbl, err = fetch_oi(ikey, exp_val)
     if err:
@@ -1896,22 +2006,34 @@ def render_oi_live(idx_name, ikey, step, yf_s, exp_val):
     st.plotly_chart(f2, use_container_width=True, config={"displayModeBar": False})
 
 def render_oi():
-    if not UP_TOK:
-        st.warning("Live OI Chart ke liye `UPSTOX_ANALYTICS_TOKEN` Secrets mein add karein.")
-        return
-
-    oi_names = list(UP_IDX.keys())
+    oi_names = list(UP_IDX.keys()) + list(GLOBAL_OI_PROXY.keys())
     oc1, oc2, oc3 = st.columns([1.4, 1.4, 0.45])
     with oc1:
         st.markdown('<span class="row-3oi"></span>', unsafe_allow_html=True)
         idx_name = st.selectbox(
-            "OI Index",
+            "OI Asset",
             oi_names,
             index=0,
             key="oi_idx_sel",
             format_func=lambda a: f"{ASSET_BADGES[a][0]} · {a}" if a in ASSET_BADGES else a,
             label_visibility="collapsed",
         )
+
+    if idx_name in GLOBAL_OI_PROXY:
+        yf_sym, step_sz = GLOBAL_OI_PROXY[idx_name]
+        with oc2:
+            st.selectbox("Mode", ["Live S&R + Pressure"], key=f"oi_mode_{idx_name}", label_visibility="collapsed")
+        with oc3:
+            if st.button("⟳", key="oi_ref_btn"):
+                fetch.clear()
+                safe_rerun_app()
+        run_live_section(lambda: render_global_oi_proxy_live(idx_name, yf_sym, step_sz), 10)
+        return
+
+    if not UP_TOK:
+        st.warning("Indian Index OI ke liye `UPSTOX_ANALYTICS_TOKEN` Secrets mein add karein (Gold/Silver/Crude/BTC bina token chalenge).")
+        return
+
     ikey, step, yf_s = UP_IDX[idx_name]
     exps, exp_err = fetch_expiries(ikey)
     exp_opts = (exps if exps else []) + ["Custom YYYY-MM-DD"]
